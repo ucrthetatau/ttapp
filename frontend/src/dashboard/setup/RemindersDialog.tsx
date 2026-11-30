@@ -92,8 +92,8 @@ function RemindersBody({ onClose }: { onClose: () => void }) {
   } else if (sent) {
     content = (
       <>
-        <p className="text-4xl font-extrabold text-gold-400">{sent.reminded}</p>
-        <p className="mb-3 text-sm font-semibold text-green-300">
+        <p className="text-5xl font-bold text-ink">{sent.reminded}</p>
+        <p className="mb-3 text-sm font-medium text-ok">
           {sent.reminded === 1 ? "member reminded" : "members reminded"}
         </p>
         {sent.notDelivered.length > 0 && (
@@ -130,10 +130,10 @@ function RemindersBody({ onClose }: { onClose: () => void }) {
           value={dueDate}
           onChange={(event) => setDueDate(event.target.value)}
           disabled={busy}
-          className="field"
+          className="field rounded-2xl border-transparent"
         />
         {preview.last && (
-          <p className="mt-1 text-xs text-ink/60">
+          <p className="mt-1 text-[13px] text-ink/70">
             Last sent{" "}
             {new Date(preview.last.sentAt).toLocaleDateString("en-US", {
               weekday: "short",
@@ -161,7 +161,7 @@ function RemindersBody({ onClose }: { onClose: () => void }) {
             Nobody who owes dues has notifications on.
           </p>
         ) : (
-          <ul className="max-h-44 divide-y divide-line overflow-y-auto rounded-xl border border-line">
+          <ul className="max-h-44 divide-y divide-ink/10 overflow-y-auto rounded-2xl bg-black/20">
             {preview.willRemind.map((person) => (
               <li
                 key={person.name}
@@ -226,7 +226,7 @@ function RemindersBody({ onClose }: { onClose: () => void }) {
         )}
 
         {error && (
-          <p role="alert" className="mt-3 text-sm text-red-300">
+          <p role="alert" className="mt-3 text-sm text-bad">
             {error}
           </p>
         )}
@@ -246,7 +246,7 @@ function RemindersBody({ onClose }: { onClose: () => void }) {
           type="button"
           onClick={() => void handleTest()}
           disabled={busy || !dueDate}
-          className="btn-outline mt-2 w-full"
+          className="btn-soft mt-2 w-full"
         >
           Send a test to me only
         </button>
@@ -261,7 +261,7 @@ function RemindersBody({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <p className="mb-3 pr-8 text-xl font-extrabold text-ink">
+      <p className="mb-3 pr-10 text-2xl font-bold tracking-[-0.01em] text-ink">
         Remind everyone who owes
       </p>
       {content}

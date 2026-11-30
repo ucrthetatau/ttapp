@@ -104,8 +104,8 @@ export default function BulkAddMembersForm({
   }
 
   return (
-    <details className="card mb-6">
-      <summary className="cursor-pointer font-bold text-ink">
+    <details className="panel mb-3">
+      <summary className="flex min-h-11 cursor-pointer items-center text-lg font-bold text-ink">
         Add many at once
       </summary>
       <form onSubmit={handleSubmit} className="mt-2">
@@ -119,7 +119,7 @@ export default function BulkAddMembersForm({
           onChange={(event) => setText(event.target.value)}
           disabled={busy}
           placeholder={"name1@example.com\nname2@example.com"}
-          className="field"
+          className="field rounded-2xl border-transparent"
         />
         <div className="mt-2 flex items-center gap-3">
           <button
@@ -138,13 +138,13 @@ export default function BulkAddMembersForm({
         </p>
 
         {outcome?.kind === "error" && (
-          <p role="alert" className="mt-2 text-sm text-red-300">
+          <p role="alert" className="mt-2 text-sm text-bad">
             {outcome.text}
           </p>
         )}
         {outcome?.kind === "done" && (
           <div role="status" className="mt-2 text-sm">
-            <p className="font-medium text-green-300">{outcome.summary}.</p>
+            <p className="font-medium text-ok">{outcome.summary}.</p>
             {outcome.notAdded.length > 0 && (
               <>
                 <p className="mt-1 text-ink/70">Not added:</p>

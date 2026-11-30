@@ -38,7 +38,7 @@ export default function WhoList({ post }: { post: Post }) {
   }
   if (state.status === "error") {
     return (
-      <p role="alert" className="mt-2 text-sm text-red-300">
+      <p role="alert" className="mt-2 text-sm text-bad">
         {state.message}
       </p>
     );

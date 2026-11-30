@@ -44,8 +44,8 @@ export default function NotificationPromptCard() {
   }
 
   return (
-    <section aria-label="Notification pop-up" className="card mb-4 space-y-3">
-      <p className="font-bold text-ink">Notification pop-up</p>
+    <section aria-label="Notification pop-up" className="panel space-y-3">
+      <p className="text-lg font-bold text-ink">Notification pop-up</p>
       <p className="text-sm text-ink/70">
         {status
           ? `${status.withNotifications} of ${status.activeMembers} members have notifications on.`
@@ -53,7 +53,7 @@ export default function NotificationPromptCard() {
         Show the pop-up again to everyone who doesn’t.
       </p>
       {error && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}

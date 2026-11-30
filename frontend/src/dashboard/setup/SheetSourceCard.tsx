@@ -106,7 +106,7 @@ export default function SheetSourceCard({
     inspected.roles.every(({ role }) => (choices[role] ?? "") !== "");
 
   return (
-    <form onSubmit={handleCheck} className="card mb-4 space-y-3">
+    <form onSubmit={handleCheck} className="panel space-y-3">
       <p className="font-bold text-ink">{TITLE[kind]}</p>
       {source ? (
         <div className="text-sm text-ink/70">
@@ -155,9 +155,9 @@ export default function SheetSourceCard({
         spellCheck={false}
         inputMode="url"
         disabled={busy}
-        className="field disabled:opacity-60"
+        className="field rounded-2xl border-transparent disabled:opacity-60"
       />
-      <p className="text-xs text-ink/60">
+      <p className="text-[13px] text-ink/70">
         Open the tab you want and copy the address bar.
       </p>
 
@@ -186,7 +186,7 @@ export default function SheetSourceCard({
                 onChange={(event) =>
                   setChoices({ ...choices, [role]: event.target.value })
                 }
-                className="field"
+                className="field rounded-2xl border-transparent"
               >
                 <option value="">Choose…</option>
                 {inspected.candidates.map((candidate) => (
@@ -196,7 +196,7 @@ export default function SheetSourceCard({
                 ))}
               </select>
               {role === "person" && choices.person && (
-                <p className="mt-1 text-xs text-ink/60">
+                <p className="mt-1 text-[13px] text-ink/70">
                   Matched by{" "}
                   {choices.person.trim().toUpperCase() === "EMAIL"
                     ? "email"
@@ -221,7 +221,7 @@ export default function SheetSourceCard({
             max={100}
             value={threshold}
             onChange={(event) => setThreshold(event.target.value)}
-            className="field w-24"
+            className="field rounded-2xl border-transparent w-24"
           />
           <span className="text-sm">%</span>
           {source && !inspected && (
@@ -255,7 +255,7 @@ export default function SheetSourceCard({
             type="button"
             onClick={() => changeLink("")}
             disabled={busy}
-            className="btn-outline px-6 py-3"
+            className="btn-soft px-6 py-3"
           >
             Start over
           </button>
@@ -263,7 +263,7 @@ export default function SheetSourceCard({
       )}
 
       {error && (
-        <div role="alert" className="text-sm text-red-300">
+        <div role="alert" className="text-sm text-bad">
           <p>{error.text}</p>
           {error.problems.length > 0 && (
             <ul className="mt-1 list-disc pl-5">

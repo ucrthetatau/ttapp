@@ -12,8 +12,8 @@ import { setHeadcount } from "./api.ts";
 // It expires by itself after 90 minutes with no activity, so a number left over from an earlier
 // meeting never counts. There is no quorum warning: the Scribe makes the official check.
 //
-// The card is kept bare on purpose: a short title with the current number beside it in quiet
-// text, and the box. There is no description line to read.
+// The card is kept bare on purpose: the current number, big, with its short label, and one pill
+// that holds the box and its button. There is no description line to read.
 export default function HeadcountControl({
   headcount,
   onChanged,
@@ -45,17 +45,20 @@ export default function HeadcountControl({
   }
 
   return (
-    <section aria-label="Voters present" className="card">
-      <h2 className="font-bold text-ink">
-        Voters Present?
-        {headcount && (
-          <span className="ml-2 text-sm font-normal text-ink/60 tabular-nums">
-            Now: {headcount.presentCount}
-          </span>
-        )}
-      </h2>
+    <section aria-label="Voters present" className="panel">
+      <div className="flex items-end justify-between gap-3">
+        <p className="text-[52px] leading-[0.9] font-bold tracking-[-0.03em] text-ink tabular-nums">
+          {headcount ? headcount.presentCount : "–"}
+        </p>
+        <h2 className="pb-1 text-[17px] font-semibold text-ink">
+          Voters present
+        </h2>
+      </div>
 
-      <form onSubmit={submit} className="mt-3 flex items-center gap-2">
+      <form
+        onSubmit={submit}
+        className="mt-5 flex items-center rounded-full bg-black/25 p-1.5 focus-within:ring-2 focus-within:ring-gold-400"
+      >
         <label htmlFor="present-count" className="sr-only">
           Number of members present
         </label>
@@ -67,7 +70,7 @@ export default function HeadcountControl({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder="Number here"
-          className="field min-w-0 flex-1 text-center text-lg font-bold"
+          className="min-w-0 flex-1 bg-transparent px-3 text-center text-lg font-bold text-ink placeholder:text-ink/40 focus:outline-none"
         />
         <button
           type="submit"
@@ -79,7 +82,7 @@ export default function HeadcountControl({
         </button>
       </form>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-300">
+        <p role="alert" className="mt-2 text-sm text-bad">
           {error}
         </p>
       )}

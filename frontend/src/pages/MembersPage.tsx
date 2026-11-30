@@ -1,6 +1,9 @@
 import type { MeResponse, MemberSummary } from "@ttapp/shared";
 import { useState } from "react";
 import { useAuth } from "../auth/auth.ts";
+import Avatar from "../components/Avatar.tsx";
+import SectionTitle from "../components/SectionTitle.tsx";
+import { ListSkeleton } from "../components/Skeleton.tsx";
 import { canManageMembers, canRemoveMember } from "../members/access.ts";
 import AddMemberForm from "../members/AddMemberForm.tsx";
 import BulkAddMembersForm from "../members/BulkAddMembersForm.tsx";
@@ -18,12 +21,12 @@ import RoleChips from "../members/RoleChips.tsx";
 import { useMembers } from "../members/useMembers.ts";
 import { useMembersDoorbell } from "../members/useMembersDoorbell.ts";
 import type { MembersState } from "../members/useMembers.ts";
-import { RowsSkeleton } from "../components/Skeleton.tsx";
 
 type ActionResult = { ok: true } | { ok: false; message: string };
 
+// The small outlined pills on a member's row. Tall enough to tap (44px).
 const smallButton =
-  "rounded-full border px-3 py-1.5 text-sm font-semibold disabled:opacity-60";
+  "min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-60";
 
 function MemberList({
   state,
@@ -38,9 +41,15 @@ function MemberList({
   const [error, setError] = useState<string | null>(null);
 
   if (state.status === "loading") {
-    return <RowsSkeleton count={6} label="Loading members" />;
+    return <ListSkeleton count={6} label="Loading members" />;
   }
-  if (state.status === "error") return <p role="alert">{state.message}</p>;
+  if (state.status === "error") {
+    return (
+      <p role="alert" className="px-1 text-bad">
+        {state.message}
+      </p>
+    );
+  }
 
   const isAdmin = viewer.roles.includes("admin");
   const active = state.members.filter((member) => !member.removedAt);
@@ -112,26 +121,41 @@ function MemberList({
   return (
     <>
       {error && (
-        <p role="alert" className="mb-3 text-sm text-red-300">
+        <p role="alert" className="mb-3 px-1 text-sm text-bad">
           {error}
         </p>
       )}
 
       {active.length === 0 ? (
-        <p className="card text-ink/70">No members yet.</p>
+        <p className="panel text-ink/70">No members yet.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="panel divide-y divide-ink/10 py-2">
           {active.map((member) => (
-            <li key={member.id} className="flex items-center gap-3">
-              <div className="card flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 py-4">
-                <div>
-                  <p className="font-bold text-ink">
+            <li key={member.id} className="py-4">
+              {/* Who, and the Remove button if the backend would allow it. */}
+              <div className="flex items-center gap-3.5">
+                <Avatar name={member.name ?? member.email} size={44} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[18px] leading-snug font-bold text-ink">
                     {member.name ?? member.email}
                   </p>
-                  <p className="text-sm text-ink/60">
+                  <p className="truncate text-[15px] text-ink/70">
                     {member.name ? member.email : "Hasn't signed in yet"}
                   </p>
                 </div>
+                {canRemoveMember(viewer, member) && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(member)}
+                    disabled={busyId !== null}
+                    className={`${smallButton} shrink-0 border-ink/20 text-bad hover:bg-gold-tint`}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              {/* Their roles, and whether they can vote, lined up under the name. */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pl-14.5">
                 <RoleChips
                   roles={member.roles}
                   editable={isAdmin}
@@ -139,9 +163,9 @@ function MemberList({
                   onGrant={(role) => handleGrant(member, role)}
                   onRevoke={(role) => handleRevoke(member, role)}
                 />
-                <label className="flex w-full items-center gap-2 text-sm text-ink/80">
+                <label className="flex min-h-11 items-center gap-2.5 text-[15px] text-ink/80">
                   <input
-                    className="accent-gold-400"
+                    className="h-5 w-5 accent-gold-400"
                     type="checkbox"
                     checked={member.canVote}
                     onChange={() => handleCanVote(member)}
@@ -150,19 +174,6 @@ function MemberList({
                   Can vote
                 </label>
               </div>
-              {/* Fixed width, so the cards line up whether or not there is a button. */}
-              <div className="w-20 shrink-0">
-                {canRemoveMember(viewer, member) && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemove(member)}
-                    disabled={busyId !== null}
-                    className={`${smallButton} w-full border-line text-red-300 hover:bg-red-500/10`}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
             </li>
           ))}
         </ul>
@@ -170,22 +181,22 @@ function MemberList({
 
       {removed.length > 0 && (
         <details className="mt-6">
-          <summary className="cursor-pointer font-bold text-ink">
+          <summary className="flex min-h-11 cursor-pointer items-center px-1 text-[15px] font-semibold text-ink/70">
             Removed ({removed.length})
           </summary>
-          <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-surface shadow-soft">
+          <ul className="panel mt-2 divide-y divide-ink/10 py-1">
             {removed.map((member) => (
               <li
                 key={member.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 py-3"
               >
                 <div>
-                  <p className="font-medium text-ink">
+                  <p className="text-[17px] font-bold text-ink">
                     {member.erased
                       ? "Former member"
                       : (member.name ?? member.email)}
                   </p>
-                  <p className="text-sm text-ink/60">
+                  <p className="text-[14px] text-ink/70">
                     {member.erased
                       ? "Personal data erased · "
                       : member.name
@@ -210,7 +221,7 @@ function MemberList({
                       type="button"
                       onClick={() => handleErase(member)}
                       disabled={busyId !== null}
-                      className={`${smallButton} border-line text-red-300 hover:bg-red-500/10`}
+                      className={`${smallButton} border-ink/20 text-bad hover:bg-gold-tint`}
                     >
                       Erase
                     </button>
@@ -233,9 +244,12 @@ function MembersAdmin({ viewer }: { viewer: MeResponse }) {
   useMembersDoorbell(reload);
   return (
     <>
+      <SectionTitle>Add members</SectionTitle>
       <AddMemberForm onChanged={reload} />
       <BulkAddMembersForm onChanged={reload} />
+      <SectionTitle>Notifications</SectionTitle>
       <NotificationPromptCard />
+      <SectionTitle>All members</SectionTitle>
       <MemberList state={state} viewer={viewer} onChanged={reload} />
     </>
   );
@@ -248,13 +262,18 @@ export default function MembersPage() {
 
   return (
     <main className="mx-auto max-w-2xl pt-3">
-      <h1 className="mb-4 flex min-h-11 items-center pr-14 text-[32px] leading-tight font-extrabold text-ink">
-        Members
-      </h1>
+      {/* A big bold title level with the floating menu button, kept clear of it on the right. */}
+      <header className="pr-14 pl-1">
+        <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
+          Members
+        </h1>
+      </header>
       {me && canManageMembers(me.roles) ? (
         <MembersAdmin viewer={me} />
       ) : (
-        <p>You don't have access to this page.</p>
+        <p className="mt-8 px-1 text-ink/70">
+          You don&apos;t have access to this page.
+        </p>
       )}
     </main>
   );

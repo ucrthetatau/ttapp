@@ -53,11 +53,14 @@ export default function PostsPage() {
 
   return (
     <main className="mx-auto max-w-2xl pt-3">
-      <h1 className="mb-4 flex min-h-11 items-center pr-14 text-[32px] leading-tight font-extrabold text-ink">
-        Announcements
-      </h1>
+      {/* A big bold title level with the floating menu button, kept clear of it on the right. */}
+      <header className="pr-14 pl-1">
+        <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
+          Announcements
+        </h1>
+      </header>
 
-      <div className="mb-6">
+      <div className="mt-6 mb-6">
         <ComposePost onPosted={reload} />
       </div>
 
@@ -65,7 +68,7 @@ export default function PostsPage() {
         <button
           type="button"
           onClick={showChanges}
-          className="btn-main sticky top-2 z-10 mx-auto mb-3 block px-5 py-2.5 text-sm shadow-md"
+          className="btn-main sticky top-2 z-10 mx-auto mb-3 block min-h-11 px-5 py-2.5 text-sm shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
         >
           {state.pending === "new"
             ? "New announcements · tap to show"
@@ -77,36 +80,36 @@ export default function PostsPage() {
         <div
           role="status"
           aria-label="Loading announcements"
-          className="space-y-4"
+          className="space-y-3"
         >
           <PostSkeleton />
           <PostSkeleton />
           <PostSkeleton />
         </div>
       )}
-      {state.status === "error" && <p role="alert">{state.message}</p>}
+      {state.status === "error" && (
+        <p role="alert" className="px-1 text-bad">
+          {state.message}
+        </p>
+      )}
       {state.status === "loaded" && state.posts.length === 0 && (
-        <p className="card text-ink/70">No announcements yet.</p>
+        <p className="panel text-ink/70">No announcements yet.</p>
       )}
       {state.status === "loaded" && state.posts.length > 0 && (
         <>
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {state.posts.map((post, index) => (
               <Fragment key={post.id}>
-                {/* A label with a gold line on each side wherever the day changes, so posts
-                    from different days never run together. */}
+                {/* A bold title above the cards wherever the day changes, like the section
+                    titles on Home, so posts from different days never run together. */}
                 {(index === 0 ||
                   dayKey(post.createdAt) !==
                     dayKey(state.posts[index - 1].createdAt)) && (
                   <li
                     role="presentation"
-                    className="flex items-center gap-3 pt-3 first:pt-0"
+                    className="px-1 pt-5 pb-0.5 text-[22px] font-bold tracking-[-0.01em] text-ink first:pt-0"
                   >
-                    <span className="h-px flex-1 bg-line/60" />
-                    <span className="text-xs font-bold tracking-widest text-gold-400 uppercase">
-                      {dayLabel(post.createdAt, now)}
-                    </span>
-                    <span className="h-px flex-1 bg-line/60" />
+                    {dayLabel(post.createdAt, now)}
                   </li>
                 )}
                 <li>
@@ -120,7 +123,7 @@ export default function PostsPage() {
             ))}
           </ul>
           {state.moreError && (
-            <p role="alert" className="mt-3 text-sm text-red-300">
+            <p role="alert" className="mt-3 px-1 text-sm text-bad">
               {state.moreError}
             </p>
           )}
@@ -129,7 +132,7 @@ export default function PostsPage() {
               type="button"
               onClick={() => void loadMore()}
               disabled={state.loadingMore}
-              className="btn-outline mt-4 w-full"
+              className="mt-4 min-h-11 w-full rounded-full bg-surface py-4 text-base font-semibold text-gold-400 transition-colors hover:bg-gold-tint active:bg-gold-tint disabled:opacity-60"
             >
               {state.loadingMore ? "Loading…" : "Load more"}
             </button>

@@ -28,7 +28,8 @@ function withAnswer(post: Post, answer: boolean | null): Post {
   };
 }
 
-// A pill: gold for Yes, cream for No. Outlined until it is your answer, then filled.
+// A pill with its count: gold for Yes, cream for No. The raised maroon until it is your answer,
+// then filled, so your own answer stands out. Full-size touch target.
 function AnswerButton({
   label,
   count,
@@ -44,32 +45,30 @@ function AnswerButton({
   disabled: boolean;
   onClick: () => void;
 }) {
-  const look =
-    tone === "going"
-      ? selected
-        ? "border-gold-400 bg-gold-400 text-maroon-900"
-        : "border-gold-400 text-gold-400 hover:bg-gold-tint"
-      : selected
-        ? "border-ink bg-ink text-maroon-900"
-        : "border-ink text-ink hover:bg-gold-tint";
+  const look = selected
+    ? tone === "going"
+      ? "bg-gold-400 text-maroon-900"
+      : "bg-ink text-maroon-900"
+    : "bg-gold-tint text-ink hover:brightness-110 active:brightness-125";
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selected}
-      className={`rounded-full border px-5 py-1.5 text-sm font-bold transition-colors disabled:opacity-60 ${look}`}
+      className={`min-h-11 rounded-full px-5 py-2 text-[15px] font-bold transition duration-150 disabled:opacity-60 ${look}`}
     >
       {label} · {count}
     </button>
   );
 }
 
-// One post in the feed. It sends its own RSVP and delete requests (the editor sends edits).
-// When the backend accepts one, it tells the page what changed (onChanged / onDeleted) so
-// only this post is updated. Whether Edit and Delete show at all is decided by the backend
-// (canEdit, canDelete); the backend also refuses anything not allowed, so hiding a button is
-// only a courtesy.
+// One post in the feed, as a card: the author and time on top, then the title and message, the
+// RSVP buttons if it asks for one, and who has seen it. It sends its own RSVP and delete requests
+// (the editor sends edits). When the backend accepts one, it tells the page what changed
+// (onChanged / onDeleted) so only this post is updated. Whether Edit and Delete show at all is
+// decided by the backend (canEdit, canDelete); the backend also refuses anything not allowed, so
+// hiding a button is only a courtesy.
 export default function PostCard({
   post,
   onChanged,
@@ -129,14 +128,16 @@ export default function PostCard({
   }
 
   return (
-    <article ref={article} className="flex items-start gap-3">
-      <Avatar name={post.authorName} picture={post.authorPicture} />
+    <article ref={article} className="panel flex items-start gap-3.5">
+      <Avatar name={post.authorName} picture={post.authorPicture} size={44} />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="min-w-0 truncate">
-            <span className="font-bold text-gold-400">{post.authorName}</span>{" "}
+            <span className="text-[17px] font-bold text-ink">
+              {post.authorName}
+            </span>{" "}
             <span
-              className="text-xs text-ink/70"
+              className="text-[15px] text-ink/70"
               title={new Date(post.createdAt).toLocaleString()}
             >
               · {timeOfDay(post.createdAt)}
@@ -153,8 +154,7 @@ export default function PostCard({
           <PostMenu actions={actions} disabled={busy} />
         </div>
 
-        {/* The message itself, as a chat bubble: one square corner where the avatar is. */}
-        <div className="mt-1 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3 shadow-soft">
+        <div className="mt-1.5">
           {editing ? (
             <EditPostForm
               post={post}
@@ -167,13 +167,13 @@ export default function PostCard({
           ) : (
             <>
               {post.title && (
-                <p className="font-bold wrap-break-word text-ink">
+                <p className="text-[19px] leading-snug font-bold wrap-break-word text-ink">
                   {post.title}
                 </p>
               )}
               {post.body && (
                 <p
-                  className={`whitespace-pre-wrap wrap-break-word text-ink ${post.title ? "mt-1" : ""}`}
+                  className={`text-[17px] whitespace-pre-wrap wrap-break-word text-ink/90 ${post.title ? "mt-1" : ""}`}
                 >
                   {linkify(post.body)}
                 </p>
@@ -182,8 +182,8 @@ export default function PostCard({
           )}
 
           {post.hasRsvp && (
-            <div className="mt-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="mt-4">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <AnswerButton
                   label="Yes"
                   tone="going"
@@ -204,20 +204,22 @@ export default function PostCard({
                   type="button"
                   onClick={() => setShowWho((open) => !open)}
                   aria-expanded={showWho}
-                  className="text-sm text-ink/60 underline-offset-2 hover:underline"
+                  className="min-h-11 px-1 text-[15px] text-ink/70 underline-offset-2 hover:underline"
                 >
                   {showWho ? "Hide who" : "Who?"}
                 </button>
               </div>
               {post.myAnswer !== null && (
-                <p className="mt-1 text-xs text-ink/60">Tap again to undo.</p>
+                <p className="mt-1 text-[13px] text-ink/70">
+                  Tap again to undo.
+                </p>
               )}
               {showWho && <WhoList post={post} />}
             </div>
           )}
 
           {error && (
-            <p role="alert" className="mt-2 text-sm text-red-300">
+            <p role="alert" className="mt-2 text-sm text-bad">
               {error}
             </p>
           )}

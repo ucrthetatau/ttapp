@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { useDialogClose } from "../components/useDialogClose.ts";
 import { createPost } from "./api.ts";
 import { MAX_POST_LENGTH, MAX_TITLE_LENGTH } from "./limits.ts";
 
@@ -22,6 +23,8 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleBox = useRef<HTMLInputElement>(null);
+  // Every way of closing (the X, a tap on the dimmed area, Escape) plays the short exit first.
+  const requestClose = useDialogClose(dialog);
 
   useEffect(() => {
     const el = dialog.current;
@@ -55,47 +58,36 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-between rounded-full border border-line bg-surface py-2 pr-2 pl-5 text-left text-ink/70 shadow-soft transition-colors hover:border-gold-400"
+        className="block min-h-12 w-full rounded-full bg-surface px-5 py-3.5 text-left text-[17px] text-ink/70 transition-colors duration-150 hover:bg-gold-tint active:bg-gold-tint"
       >
-        <span>New announcement…</span>
-        <span
-          aria-hidden="true"
-          className="grid h-10 w-10 place-items-center rounded-full bg-gold-400 text-maroon-900"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </span>
+        New announcement…
       </button>
 
       <dialog
         ref={dialog}
         onClose={() => setOpen(false)}
+        // Escape: play the exit instead of the browser's instant close.
+        onCancel={(event) => {
+          event.preventDefault();
+          requestClose();
+        }}
         // A click on the dialog element itself (not on the card inside it) is a click on the
         // dimmed backdrop.
         onClick={(event) => {
-          if (event.target === dialog.current) dialog.current?.close();
+          if (event.target === dialog.current) requestClose();
         }}
         aria-label="New announcement"
-        className="fade-modal m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-0 bg-transparent p-0 shadow-[0_20px_50px_rgba(0,0,0,0.3)] backdrop:bg-maroon-900/50"
+        className="fade-modal m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-0 bg-transparent p-0 backdrop:bg-maroon-900/50"
       >
         <form
           onSubmit={handleSubmit}
-          className="relative rounded-3xl border border-line bg-surface px-5 pt-5 pb-5"
+          className="relative rounded-3xl border border-ink/10 bg-surface px-5 pt-6 pb-5"
         >
           <button
             type="button"
-            onClick={() => dialog.current?.close()}
+            onClick={requestClose}
             aria-label="Close"
-            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-ink/50 transition-colors hover:bg-gold-tint hover:text-ink"
+            className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-full text-ink/50 transition-colors hover:bg-gold-tint hover:text-ink"
           >
             <svg
               viewBox="0 0 24 24"
@@ -111,7 +103,9 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
             </svg>
           </button>
 
-          <p className="mb-3 text-lg font-bold text-ink">New announcement</p>
+          <p className="mb-4 pr-12 text-2xl font-bold tracking-[-0.01em] text-ink">
+            New announcement
+          </p>
           <input
             ref={titleBox}
             aria-label="Title"
@@ -120,7 +114,7 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
             maxLength={MAX_TITLE_LENGTH}
             placeholder="Title"
             disabled={busy}
-            className="field mb-3 font-bold disabled:opacity-60"
+            className="field mb-3 rounded-2xl border-transparent font-bold disabled:opacity-60"
           />
           <textarea
             aria-label="Details"
@@ -130,7 +124,7 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
             rows={4}
             placeholder="Details (optional)"
             disabled={busy}
-            className="field disabled:opacity-60"
+            className="field rounded-2xl border-transparent disabled:opacity-60"
           />
           {text.length >= COUNTER_FROM && (
             <p className="mt-1 text-right text-sm text-ink/60">
@@ -144,10 +138,10 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
               aria-pressed={hasRsvp}
               onClick={() => setHasRsvp((on) => !on)}
               disabled={busy}
-              className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60 ${
+              className={`min-h-11 rounded-full px-5 py-2 text-sm font-semibold transition duration-150 disabled:opacity-60 ${
                 hasRsvp
-                  ? "border-gold-400 bg-gold-400 text-maroon-900"
-                  : "border-line text-ink/70 hover:bg-gold-tint"
+                  ? "bg-gold-400 text-maroon-900"
+                  : "bg-gold-tint text-ink hover:brightness-110 active:brightness-125"
               }`}
             >
               Ask for RSVP
@@ -155,13 +149,13 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
             <button
               type="submit"
               disabled={busy || title.trim().length === 0}
-              className="btn-main px-8"
+              className="btn-main min-h-11 px-8"
             >
               {busy ? "Posting…" : "Post"}
             </button>
           </div>
           {error && (
-            <p role="alert" className="mt-3 text-sm text-red-300">
+            <p role="alert" className="mt-3 text-sm text-bad">
               {error}
             </p>
           )}

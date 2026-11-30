@@ -36,10 +36,10 @@ export default function AddMemberForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card mb-4">
+    <form onSubmit={handleSubmit} className="panel mb-3">
       <label
         htmlFor="new-member-email"
-        className="mb-2 block font-bold text-ink"
+        className="mb-3 block text-lg font-bold text-ink"
       >
         Add a member
       </label>
@@ -51,19 +51,19 @@ export default function AddMemberForm({
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="name@example.com"
-          className="field min-w-0 flex-1"
+          className="field rounded-2xl border-transparent min-w-0 flex-1"
         />
         <button type="submit" disabled={busy} className="btn-main px-6 py-3">
           {busy ? "Adding…" : "Add"}
         </button>
       </div>
-      <p className="mt-1 text-sm text-ink/60">
+      <p className="mt-2 text-[14px] text-ink/70">
         No invite is sent. Let them know.
       </p>
       {note && (
         <p
           role={note.kind === "error" ? "alert" : "status"}
-          className={`mt-2 text-sm ${note.kind === "error" ? "text-red-300" : "text-green-300"}`}
+          className={`mt-2 text-sm ${note.kind === "error" ? "text-bad" : "text-ok"}`}
         >
           {note.text}
         </p>

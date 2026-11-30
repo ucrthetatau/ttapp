@@ -14,7 +14,7 @@ export default function AbstainStepper({
   disabled?: boolean;
 }) {
   const round =
-    "flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink text-2xl leading-none font-bold text-ink transition-colors hover:bg-gold-tint disabled:opacity-40";
+    "flex h-11 w-11 items-center justify-center rounded-full bg-gold-tint text-2xl leading-none font-bold text-ink transition duration-150 hover:brightness-110 active:brightness-125 disabled:opacity-40";
   return (
     <div className="flex items-center justify-between gap-3">
       <p className="min-w-0 text-sm font-semibold text-ink">Abstaining</p>
@@ -30,7 +30,7 @@ export default function AbstainStepper({
         </button>
         <span
           aria-live="polite"
-          className="w-9 text-center text-2xl font-extrabold text-gold-400 tabular-nums"
+          className="w-9 text-center text-2xl font-bold text-gold-400 tabular-nums"
         >
           {value}
         </span>

@@ -55,7 +55,7 @@ export default function CalendarsCard({
   }
 
   return (
-    <div className="card mb-4 space-y-3">
+    <div className="panel space-y-3">
       <p className="font-bold text-ink">Calendars</p>
       {calendars.length === 0 ? (
         <p className="text-sm text-ink/70">None yet.</p>
@@ -87,7 +87,7 @@ export default function CalendarsCard({
           required
           maxLength={40}
           disabled={busy}
-          className="field disabled:opacity-60"
+          className="field rounded-2xl border-transparent disabled:opacity-60"
         />
         <input
           aria-label="Calendar ID"
@@ -99,9 +99,9 @@ export default function CalendarsCard({
           autoCorrect="off"
           spellCheck={false}
           disabled={busy}
-          className="field disabled:opacity-60"
+          className="field rounded-2xl border-transparent disabled:opacity-60"
         />
-        <p className="text-xs text-ink/60">
+        <p className="text-[13px] text-ink/70">
           In Google Calendar: settings for that calendar, then Integrate
           calendar.
         </p>
@@ -116,7 +116,7 @@ export default function CalendarsCard({
       {note && (
         <p
           role={note.kind === "error" ? "alert" : "status"}
-          className={`text-sm ${note.kind === "error" ? "text-red-300" : "text-green-300"}`}
+          className={`text-sm ${note.kind === "error" ? "text-bad" : "text-ok"}`}
         >
           {note.text}
         </p>

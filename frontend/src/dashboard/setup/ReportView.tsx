@@ -26,7 +26,7 @@ export default function ReportView({ report }: { report: SourceCheckReport }) {
         </p>
       )}
       {!!report.ambiguousMembers && (
-        <p className="text-red-300">
+        <p className="text-bad">
           {report.ambiguousMembers} members share a name with someone else, so
           they will see nothing until a name is changed.
         </p>
@@ -36,7 +36,7 @@ export default function ReportView({ report }: { report: SourceCheckReport }) {
           <summary className="cursor-pointer">
             {report.looseMatches.length} matched by first and last name only
           </summary>
-          <p className="mt-1 text-xs text-ink/70">
+          <p className="mt-1 text-[13px] text-ink/70">
             The middle name differs. Check these are the same people.
           </p>
           <ul className="mt-1 list-disc pl-5">
@@ -64,7 +64,7 @@ export default function ReportView({ report }: { report: SourceCheckReport }) {
       )}
       {report.warnings.length > 0 && (
         <details open>
-          <summary className="cursor-pointer text-red-300">
+          <summary className="cursor-pointer text-bad">
             {report.warnings.length} cells can’t be read
           </summary>
           <ul className="mt-1 list-disc pl-5">

@@ -20,20 +20,24 @@ function notchLeft(threshold: number): string {
 // changes (0 to the real value on the first visit, or a new number later) each segment fills
 // with a CSS transition, one after another, so the bar moves once and never counts through the
 // values in between.
+//
+// Without a `threshold` there is no line: the whole fill is bright gold and no notch is drawn.
+// The open vote's "answered" bar uses it that way, because turnout is not a verdict.
 export function MeterBar({
   shown,
   threshold,
 }: {
   shown: number;
-  threshold: number;
+  threshold?: number;
 }) {
   const grow =
     "absolute inset-y-0 left-0 block transition-[width] duration-500 ease-(--ease-out-strong) motion-reduce:transition-none";
+  const brightTo = threshold === undefined ? shown : Math.min(shown, threshold);
   return (
     <span className="relative flex" style={{ gap: GAP }}>
       {Array.from({ length: SEGMENTS }, (_, i) => {
         const reached = clamp01((shown - i * 10) / 10);
-        const bright = clamp01((Math.min(shown, threshold) - i * 10) / 10);
+        const bright = clamp01((brightTo - i * 10) / 10);
         return (
           <span
             key={i}
@@ -56,11 +60,13 @@ export function MeterBar({
           </span>
         );
       })}
-      <span
-        aria-hidden="true"
-        className="absolute -top-1.5 -bottom-1.5 w-0.75 -translate-x-1/2 rounded-full bg-ink"
-        style={{ left: notchLeft(threshold) }}
-      />
+      {threshold !== undefined && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-1.5 -bottom-1.5 w-0.75 -translate-x-1/2 rounded-full bg-ink"
+          style={{ left: notchLeft(threshold) }}
+        />
+      )}
     </span>
   );
 }

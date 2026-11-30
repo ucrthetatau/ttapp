@@ -44,7 +44,7 @@ export default function DetailsPanel({ voteId }: { voteId: string }) {
         </div>
       )}
       {state.status === "error" && (
-        <p role="alert" className="mt-2 text-sm text-red-300">
+        <p role="alert" className="mt-2 text-sm text-bad">
           {state.message}
         </p>
       )}
@@ -68,28 +68,34 @@ function Loaded({ details }: { details: VoteDetailsResponse }) {
       <p className="font-medium text-ink">{details.title}</p>
       {/* The "i" sits beside the result and opens the arithmetic, like every other info note. */}
       <div
-        className={`mt-3 flex items-center gap-3 rounded-2xl px-4 py-3 text-2xl font-extrabold tracking-wide text-white uppercase ${
-          passed ? "bg-green-700" : "bg-red-700"
-        }`}
+        className={`mt-3 flex items-center gap-3 ${passed ? "text-ok" : "text-bad"}`}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="32"
-          height="32"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-maroon-900 ${
+            passed ? "bg-ok-bright" : "bg-bad-bright"
+          }`}
         >
-          {passed ? (
-            <path d="M5 12.5 10 17.5 19 7" />
-          ) : (
-            <path d="M6 6l12 12M18 6 6 18" />
-          )}
-        </svg>
-        {passed ? "Passed" : "Did not pass"}
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            {passed ? (
+              <path d="M5 12.5 10 17.5 19 7" />
+            ) : (
+              <path d="M6 6l12 12M18 6 6 18" />
+            )}
+          </svg>
+        </span>
+        <span className="text-2xl font-bold">
+          {passed ? "Passed" : "Did not pass"}
+        </span>
       </div>
       <div className="relative mt-3 pr-10">
         <p className="text-sm text-ink/70">

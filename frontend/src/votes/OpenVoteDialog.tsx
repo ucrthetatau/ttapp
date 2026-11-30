@@ -6,6 +6,7 @@ import AbstainStepper from "./AbstainStepper.tsx";
 import { openVote } from "./api.ts";
 import ExplainInfo from "./ExplainInfo.tsx";
 import Spinner from "../components/Spinner.tsx";
+import { useDialogClose } from "../components/useDialogClose.ts";
 
 // The "Open a vote" window: a title and which kind of vote it is. The Regent picks a kind, not a
 // percentage, so a bylaw number can never be mistyped. Each choice shows how many yeses it would
@@ -71,6 +72,8 @@ export default function OpenVoteDialog({
   const counted = countedFor(present, abstain);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Every way of closing (the X, a tap on the dimmed area, Escape) plays the short exit first.
+  const requestClose = useDialogClose(dialog);
 
   // The browser's own <dialog> gives the dark backdrop, Escape to close and focus trapping. It is
   // a centered card, like the new-announcement window.
@@ -112,25 +115,30 @@ export default function OpenVoteDialog({
     <dialog
       ref={dialog}
       onClose={onClose}
+      // Escape: play the exit instead of the browser's instant close.
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
+      }}
       // A click on the dialog element itself (not on the card inside it) is a click on the
       // dimmed backdrop.
       onClick={(event) => {
-        if (event.target === dialog.current) dialog.current?.close();
+        if (event.target === dialog.current) requestClose();
       }}
       aria-labelledby="open-vote-title"
-      className="fade-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border-0 bg-transparent p-0 shadow-[0_20px_50px_rgba(0,0,0,0.3)] backdrop:bg-maroon-900/50"
+      className="fade-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border-0 bg-transparent p-0 backdrop:bg-maroon-900/50"
     >
       <form
         ref={card}
         tabIndex={-1}
         onSubmit={submit}
-        className="relative space-y-4 rounded-3xl border border-line bg-surface px-5 pt-5 pb-5 outline-none"
+        className="relative space-y-6 rounded-3xl border border-ink/10 bg-surface px-5 pt-6 pb-5 outline-none"
       >
         <button
           type="button"
-          onClick={() => dialog.current?.close()}
+          onClick={requestClose}
           aria-label="Close"
-          className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-ink/50 transition-colors hover:bg-gold-tint hover:text-ink"
+          className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-full text-ink/50 transition-colors hover:bg-gold-tint hover:text-ink"
         >
           <svg
             viewBox="0 0 24 24"
@@ -145,14 +153,17 @@ export default function OpenVoteDialog({
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <h2 id="open-vote-title" className="pr-10 text-lg font-bold text-ink">
+        <h2
+          id="open-vote-title"
+          className="pr-12 text-2xl font-bold tracking-[-0.01em] text-ink"
+        >
           Open a vote
         </h2>
 
         <div>
           <label
             htmlFor="vote-title"
-            className="mb-2 block text-sm font-semibold"
+            className="mb-2 block text-[15px] font-semibold text-ink"
           >
             Title
           </label>
@@ -162,20 +173,22 @@ export default function OpenVoteDialog({
             maxLength={200}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="e.g. Jordan Lee midway"
-            className="field"
+            className="field rounded-2xl border-transparent"
           />
         </div>
 
         <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Kind of vote</legend>
-          <div className="space-y-2">
+          <legend className="mb-2 text-[15px] font-semibold text-ink">
+            Kind of vote
+          </legend>
+          <div className="space-y-2.5">
             {BASES.map((b) => (
               <label
                 key={b}
-                className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${
+                className={`flex cursor-pointer items-start gap-3.5 rounded-2xl px-4 py-3.5 transition-colors duration-150 ${
                   base === b
-                    ? "border-gold-400 bg-gold-tint"
-                    : "border-line bg-surface"
+                    ? "bg-gold-tint ring-2 ring-gold-400"
+                    : "bg-black/20 hover:bg-gold-tint/50"
                 }`}
               >
                 <input
@@ -187,23 +200,25 @@ export default function OpenVoteDialog({
                     setBase(b);
                     setVariant("regular");
                   }}
-                  className="mt-1 accent-gold-400"
+                  className="mt-1 h-5 w-5 accent-gold-400"
                 />
                 <span>
-                  <span className="font-medium text-ink">
+                  <span className="block text-[17px] leading-snug font-bold text-ink">
                     {VOTE_KIND_INFO[b].label}
                   </span>
-                  <span className="block text-ink/60">{needs(b, counted)}</span>
+                  <span className="block text-[15px] text-ink/70">
+                    {needs(b, counted)}
+                  </span>
                 </span>
               </label>
             ))}
           </div>
 
           {base !== "majority" && (
-            <div className="mt-3">
+            <div className="mt-4">
               <label
                 htmlFor="vote-variant"
-                className="mb-2 block text-sm font-semibold"
+                className="mb-2 block text-[15px] font-semibold text-ink"
               >
                 Which {base} vote?
               </label>
@@ -211,7 +226,7 @@ export default function OpenVoteDialog({
                 id="vote-variant"
                 value={variant}
                 onChange={(event) => setVariant(event.target.value as Variant)}
-                className="field text-sm"
+                className="field rounded-2xl border-transparent"
               >
                 <option value="regular">
                   Regular · {percentOf(kindFor(base, "regular"))}
@@ -226,9 +241,9 @@ export default function OpenVoteDialog({
             </div>
           )}
 
-          <div className="relative mt-3 pr-10">
-            <p className="text-sm text-ink/80">
-              <span className="font-semibold text-ink">
+          <div className="relative mt-4 pr-10">
+            <p className="text-[15px] text-ink/80">
+              <span className="font-bold text-ink">
                 {VOTE_KIND_INFO[kind].label}
               </span>
               : {yesNeeded(kind, counted)} yes of {counted}{" "}
@@ -251,7 +266,7 @@ export default function OpenVoteDialog({
         />
 
         {error && (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}
@@ -259,7 +274,7 @@ export default function OpenVoteDialog({
         <button
           type="submit"
           disabled={busy}
-          className="btn-main flex w-full items-center justify-center gap-2 py-3.5 text-base"
+          className="btn-main flex w-full items-center justify-center gap-2 py-4 text-base"
         >
           {busy && <Spinner />}
           {busy ? "Opening…" : "Open vote"}

@@ -51,7 +51,7 @@ export default function InfoToggle({
         onClick={() => setOpen((value) => !value)}
         aria-label={label}
         aria-expanded={open}
-        className={`grid h-7 w-7 place-items-center rounded-full border border-gold-400 text-sm leading-none font-bold ${
+        className={`relative grid h-7 w-7 place-items-center rounded-full border border-gold-400 text-sm leading-none font-bold after:absolute after:-inset-2 after:content-[''] ${
           tone === "warning"
             ? "bg-gold-400 text-maroon-900"
             : "bg-surface text-gold-400 hover:bg-gold-tint"
@@ -63,7 +63,7 @@ export default function InfoToggle({
         <div
           role="dialog"
           aria-label={label}
-          className="absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-3rem)] space-y-1 rounded-xl border border-line bg-gold-tint px-3 py-2 text-left text-sm font-normal text-ink/80 shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+          className="absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-3rem)] space-y-1 rounded-xl border border-ink/10 bg-gold-tint px-3 py-2 text-left text-sm font-normal text-ink/80 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
         >
           {children}
         </div>

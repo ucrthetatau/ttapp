@@ -26,9 +26,9 @@ export default function NotificationSwitch() {
   const enabled = state === "on" || state === "off";
 
   return (
-    <div className="mt-auto border-t border-gold-tint px-4 py-3">
+    <div className="mt-auto border-t border-ink/10 px-5 py-4">
       <div className="flex items-center justify-between gap-3">
-        <span id="push-label" className="font-bold text-ink">
+        <span id="push-label" className="text-[17px] font-bold text-ink">
           Notifications
         </span>
         <button
@@ -38,7 +38,7 @@ export default function NotificationSwitch() {
           aria-labelledby="push-label"
           disabled={!enabled}
           onClick={toggle}
-          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors after:absolute after:-inset-2.5 after:content-[''] disabled:opacity-50 ${
             on ? "bg-gold-400" : "bg-ink/25"
           }`}
         >
@@ -50,10 +50,10 @@ export default function NotificationSwitch() {
         </button>
       </div>
       {HINTS[state] && (
-        <p className="mt-1 text-sm text-ink/70">{HINTS[state]}</p>
+        <p className="mt-1.5 text-[14px] text-ink/70">{HINTS[state]}</p>
       )}
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-300">
+        <p role="alert" className="mt-1 text-sm text-bad">
           {error}
         </p>
       )}

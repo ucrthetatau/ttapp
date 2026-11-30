@@ -24,7 +24,7 @@ function Names({ post }: { post: Post }) {
 
   if (error) {
     return (
-      <p role="alert" className="text-sm text-red-300">
+      <p role="alert" className="text-sm text-bad">
         {error}
       </p>
     );
