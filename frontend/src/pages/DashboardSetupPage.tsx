@@ -1,20 +1,19 @@
 import type { ReactNode } from "react";
 import { useAuth } from "../auth/auth.ts";
+import SectionTitle from "../components/SectionTitle.tsx";
 import { canManageDashboard } from "../dashboard/access.ts";
 import CalendarsCard from "../dashboard/setup/CalendarsCard.tsx";
 import SheetSourceCard from "../dashboard/setup/SheetSourceCard.tsx";
 import { useSources } from "../dashboard/setup/useSources.ts";
 import { LineSkeleton } from "../components/Skeleton.tsx";
 
-// A group of cards under a small, quiet label, so the page reads as a few sections instead of
-// one long stack of cards.
+// A group of cards under a bold title, so the page reads as a few sections instead of one long
+// stack of cards. The cards inside space themselves apart.
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="mt-7 first:mt-0">
-      <h2 className="mb-2 px-1 text-xs font-bold tracking-wider text-ink/70 uppercase">
-        {title}
-      </h2>
-      {children}
+    <section aria-label={title}>
+      <SectionTitle>{title}</SectionTitle>
+      <div className="space-y-3">{children}</div>
     </section>
   );
 }
@@ -24,9 +23,19 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function SetupCards() {
   const { state, reload } = useSources();
   if (state.status === "loading") {
-    return <LineSkeleton label="Loading" />;
+    return (
+      <div className="mt-8">
+        <LineSkeleton label="Loading" />
+      </div>
+    );
   }
-  if (state.status === "error") return <p role="alert">{state.message}</p>;
+  if (state.status === "error") {
+    return (
+      <p role="alert" className="mt-8 px-1 text-bad">
+        {state.message}
+      </p>
+    );
+  }
 
   const { sources, serviceAccountEmail } = state.data;
   const dues = sources.find((s) => s.kind === "dues");
@@ -34,19 +43,21 @@ function SetupCards() {
   return (
     <>
       <Section title="Google access">
-        <div className="card mb-4 text-sm text-ink">
+        <div className="panel text-[15px] text-ink">
           {serviceAccountEmail ? (
             <>
-              <p className="font-semibold">
+              <p className="text-base font-bold">
                 Share each sheet and calendar with:
               </p>
               <p className="mt-1 break-all select-all">{serviceAccountEmail}</p>
-              <p className="mt-1 text-ink/60">
+              <p className="mt-1 text-ink/70">
                 Sheets: Viewer. Calendars: See all event details.
               </p>
             </>
           ) : (
-            <p role="alert">Google isn’t set up on the server yet.</p>
+            <p role="alert" className="text-bad">
+              Google isn’t set up on the server yet.
+            </p>
           )}
         </div>
       </Section>
@@ -83,13 +94,18 @@ export default function DashboardSetupPage() {
   const me = auth.status === "signedIn" ? auth.me : null;
   return (
     <main className="mx-auto max-w-2xl pt-3">
-      <h1 className="mb-4 flex min-h-11 items-center pr-14 text-[32px] leading-tight font-extrabold text-ink">
-        Dashboard setup
-      </h1>
+      {/* A big bold title level with the floating menu button, kept clear of it on the right. */}
+      <header className="pr-14 pl-1">
+        <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
+          Dashboard setup
+        </h1>
+      </header>
       {me && canManageDashboard(me.roles) ? (
         <SetupCards />
       ) : (
-        <p>You don't have access to this page.</p>
+        <p className="mt-8 px-1 text-ink/70">
+          You don&apos;t have access to this page.
+        </p>
       )}
     </main>
   );

@@ -86,7 +86,7 @@ export default function TabPicker({
   if (load.status === "loading") return <LineSkeleton label="Loading tabs" />;
   if (load.status === "error") {
     return (
-      <p role="alert" className="text-sm text-red-300">
+      <p role="alert" className="text-sm text-bad">
         Couldn’t list the tabs: {load.message}
       </p>
     );
@@ -107,7 +107,7 @@ export default function TabPicker({
           if (event.target.value !== "")
             void handlePick(Number(event.target.value));
         }}
-        className="field disabled:opacity-60"
+        className="field rounded-2xl border-transparent disabled:opacity-60"
       >
         {currentGid === null && <option value="">Choose a tab…</option>}
         {tabs.map((tab) => (
@@ -116,15 +116,17 @@ export default function TabPicker({
           </option>
         ))}
       </select>
-      {busy && <p className="mt-1 text-xs text-ink/60">Checking the tab…</p>}
+      {busy && (
+        <p className="mt-1 text-[13px] text-ink/70">Checking the tab…</p>
+      )}
       {currentGid === null && (
-        <p role="alert" className="mt-1 text-sm text-red-300">
+        <p role="alert" className="mt-1 text-sm text-bad">
           The tab this was reading no longer exists, so members see “not
           available”. Pick the current one.
         </p>
       )}
       {error && (
-        <div role="alert" className="mt-1 text-sm text-red-300">
+        <div role="alert" className="mt-1 text-sm text-bad">
           <p>{error.text}</p>
           {error.problems.length > 0 && (
             <ul className="mt-1 list-disc pl-5">

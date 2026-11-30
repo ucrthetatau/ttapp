@@ -28,11 +28,14 @@ export default function AddLinkForm({ onChanged }: { onChanged: () => void }) {
     onChanged();
   }
 
-  const input = "field disabled:opacity-60";
+  const input = "field rounded-2xl border-transparent disabled:opacity-60";
 
   return (
-    <form onSubmit={handleSubmit} className="card mb-6 space-y-3">
-      <p className="font-bold text-ink">Add a link</p>
+    <form
+      onSubmit={handleSubmit}
+      aria-label="Add a link"
+      className="panel space-y-3"
+    >
       <input
         aria-label="Label"
         value={label}
@@ -58,13 +61,17 @@ export default function AddLinkForm({ onChanged }: { onChanged: () => void }) {
         disabled={busy}
         className={input}
       />
-      <button type="submit" disabled={busy} className="btn-main w-full">
+      <button
+        type="submit"
+        disabled={busy}
+        className="btn-main min-h-11 w-full py-4"
+      >
         {busy ? "Adding…" : "Add link"}
       </button>
       {note && (
         <p
           role={note.kind === "error" ? "alert" : "status"}
-          className={`text-sm ${note.kind === "error" ? "text-red-300" : "text-green-300"}`}
+          className={`text-sm ${note.kind === "error" ? "text-bad" : "text-ok"}`}
         >
           {note.text}
         </p>

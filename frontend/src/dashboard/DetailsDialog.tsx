@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { useDialogClose } from "../components/useDialogClose.ts";
 
 // A details pop-up in the same style as the notification pop-up: the browser's own <dialog>,
 // which dims the page, keeps focus inside, and closes on Escape. Tapping the dimmed area
@@ -18,27 +19,9 @@ export default function DetailsDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const card = useRef<HTMLDivElement>(null);
 
-  const leaving = useRef(false);
-
-  // Close with a short exit (a fade and a small drop, 180ms, set in index.css) instead of
-  // vanishing. Every way of closing goes through here: the close button, a tap on the dimmed
-  // area and Escape. With "Reduce Motion" on, it closes at once. The dialog's own close event
-  // still tells the parent, after the exit has played.
-  function requestClose() {
-    const el = dialog.current;
-    if (!el || !el.open || leaving.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.close();
-      return;
-    }
-    leaving.current = true;
-    el.setAttribute("data-closing", "");
-    setTimeout(() => {
-      leaving.current = false;
-      el.removeAttribute("data-closing");
-      el.close();
-    }, 180);
-  }
+  // Every way of closing (the close button, a tap on the dimmed area, Escape) plays the short
+  // exit first.
+  const requestClose = useDialogClose(dialog);
 
   useEffect(() => {
     const el = dialog.current;

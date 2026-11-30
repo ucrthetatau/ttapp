@@ -95,7 +95,7 @@ export default function EditPostForm({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="btn-outline border-line px-5 py-1 text-sm text-ink hover:bg-gold-tint"
+            className="btn-soft min-h-11 px-5 py-1 text-sm"
           >
             Cancel
           </button>
@@ -105,7 +105,7 @@ export default function EditPostForm({
         </span>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-300">
+        <p role="alert" className="mt-2 text-sm text-bad">
           {error}
         </p>
       )}

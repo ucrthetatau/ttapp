@@ -27,6 +27,11 @@
      text-bad. */
   --color-ok: oklch(0.84 0.11 158);
   --color-bad: oklch(0.81 0.115 27);
+  /* Brighter versions of the same two, only for solid shapes such as the pass and fail marks
+     (with dark maroon on top), where a vivid fill is what makes the result obvious. Not for
+     text: the paler pair above is the one that reads as text. */
+  --color-ok-bright: oklch(0.8 0.19 150);
+  --color-bad-bright: oklch(0.7 0.2 25);
 
   /* The intro screen: the colored logo is revealed from the bottom up. "both" keeps the
      empty starting state until the animation begins. */
@@ -93,8 +98,9 @@ html {
   .card {
     @apply relative rounded-2xl border border-line bg-surface p-5 shadow-soft;
   }
-  /* The new card: the chapter maroon on the deeper page, big rounded corners, and no border or
-     shadow (the step in color is the only depth cue). Used on Home first; .card is unchanged. */
+  /* The card: the chapter maroon on the deeper page, big rounded corners, and no border or
+     shadow (the step in color is the only depth cue). Used on every screen now; the older
+     .card (gold border and shadow) is kept only for any screen not yet moved over. */
   .panel {
     @apply relative rounded-3xl bg-surface p-5;
   }
@@ -110,8 +116,13 @@ html {
   .btn-outline {
     @apply rounded-full border-2 border-ink bg-transparent px-5 py-3 font-semibold text-ink transition-colors hover:bg-gold-tint active:bg-gold-tint disabled:opacity-50;
   }
+  /* A quieter full pill than .btn-main: the raised maroon with cream text, for a second action
+     next to a gold one. */
+  .btn-soft {
+    @apply rounded-full bg-gold-tint px-5 py-3 font-semibold text-ink transition duration-150 hover:brightness-110 active:brightness-125 disabled:opacity-60;
+  }
   .btn-small {
-    @apply rounded-full border border-gold-400 px-4 py-1.5 text-sm font-semibold text-gold-400 hover:bg-gold-tint disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center rounded-full border border-gold-400 px-4 text-sm font-semibold text-gold-400 hover:bg-gold-tint disabled:opacity-60;
   }
   .badge {
     @apply inline-block rounded-full bg-gold-tint px-3 py-1 text-[11px] font-bold tracking-wider text-gold-400 uppercase;

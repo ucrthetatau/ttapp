@@ -94,7 +94,10 @@ export default function CloseControls({
   }
 
   return (
-    <div aria-label="Run this vote" className="mt-4 border-t border-line pt-4">
+    <div
+      aria-label="Run this vote"
+      className="mt-5 border-t border-ink/10 pt-5"
+    >
       <AbstainStepper
         value={vote.abstainCount}
         max={Math.max(0, vote.presentCount - 1)}
@@ -119,7 +122,7 @@ export default function CloseControls({
               type="button"
               onClick={() => handleTiebreak("yes")}
               disabled={busy}
-              className="btn-outline flex-1 bg-surface px-3 py-2 text-sm"
+              className="btn-soft flex-1 bg-surface px-3 py-2.5 text-sm"
             >
               Yes (it passes)
             </button>
@@ -127,7 +130,7 @@ export default function CloseControls({
               type="button"
               onClick={() => handleTiebreak("no")}
               disabled={busy}
-              className="btn-outline flex-1 bg-surface px-3 py-2 text-sm"
+              className="btn-soft flex-1 bg-surface px-3 py-2.5 text-sm"
             >
               No (it fails)
             </button>
@@ -136,7 +139,7 @@ export default function CloseControls({
       )}
 
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-300">
+        <p role="alert" className="mt-3 text-sm text-bad">
           {error}
         </p>
       )}
@@ -155,7 +158,7 @@ export default function CloseControls({
           type="button"
           onClick={() => void handleDelete()}
           disabled={busy}
-          className="rounded-full border border-line px-5 py-3 text-sm font-semibold text-red-300 hover:bg-red-500/10 disabled:opacity-60"
+          className="rounded-full border border-ink/20 px-5 py-3 text-sm font-semibold text-bad transition-colors hover:bg-gold-tint disabled:opacity-60"
         >
           Delete
         </button>

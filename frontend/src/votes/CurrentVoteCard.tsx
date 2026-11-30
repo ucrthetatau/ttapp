@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { answerVote } from "./api.ts";
 import ExplainInfo from "./ExplainInfo.tsx";
+import { useSettled } from "../common/useSettled.ts";
+import { MeterBar } from "../dashboard/MeterBar.tsx";
 import Spinner from "../components/Spinner.tsx";
 import { useFlash } from "../components/useFlash.ts";
 
@@ -31,8 +33,16 @@ export default function CurrentVoteCard({
   const [error, setError] = useState<string | null>(null);
   // What the vote is measured against: present minus the abstainers the Regent set.
   const counted = countedFor(vote.presentCount, vote.abstainCount);
-  // The "answered" line glows when someone else's answer comes in over the live update.
+  const passable = canPass(vote.kind, counted);
+  const basis = vote.abstainCount > 0 ? "counted" : "present";
+  // The "answered" number glows when someone else's answer comes in over the live update.
   const answeredChanged = useFlash(vote.answered);
+  // The bar's fill, as a percentage of those counted. It fills once when the card first shows,
+  // and then moves only when an answer comes in (coming back to the page doesn't replay it).
+  const shown = useSettled(
+    counted > 0 ? Math.min(100, (vote.answered / counted) * 100) : 0,
+    `vote:${vote.id}`,
+  );
 
   async function answer(value: boolean) {
     setBusy(true);
@@ -45,8 +55,9 @@ export default function CurrentVoteCard({
     else setError(result.message);
   }
 
-  // Big pills like a ballot: YES in gold, NO in a cream outline. Once you have answered, your
-  // answer gets a check mark and a ring, and the other one fades back. You can still change it.
+  // Big pills side by side like a ballot: Yes in gold, No in the raised maroon. Once you have
+  // answered, your answer gets a check mark and a ring, and the other one fades back. You can
+  // still change it. Full-width surfaces show a press with a color change, not a scale.
   const button = (
     label: string,
     value: boolean,
@@ -58,11 +69,11 @@ export default function CurrentVoteCard({
       onClick={() => void answer(value)}
       disabled={busy}
       aria-pressed={picked}
-      className={`flex w-full items-center justify-center gap-2 rounded-full border-2 py-4 text-2xl font-extrabold tracking-wide uppercase transition disabled:opacity-60 ${
+      className={`flex w-full items-center justify-center gap-2 rounded-full py-4 text-2xl font-bold transition duration-150 disabled:opacity-60 ${
         value
-          ? "border-gold-400 bg-gold-400 text-maroon-900 hover:bg-gold-300"
-          : "border-ink bg-transparent text-ink hover:bg-gold-tint"
-      } ${picked ? "ring-4 ring-ink/30" : ""} ${other ? "opacity-60" : ""}`}
+          ? "bg-gold-400 text-maroon-900 hover:bg-gold-300 active:bg-gold-300"
+          : "bg-gold-tint text-ink hover:brightness-110 active:brightness-125"
+      } ${picked ? "ring-2 ring-ink" : ""} ${other ? "opacity-60" : ""}`}
     >
       {sending === value && <Spinner />}
       {picked && sending !== value && (
@@ -86,41 +97,55 @@ export default function CurrentVoteCard({
   );
 
   return (
-    <section aria-label="Open vote" className="card relative">
-      <span className="badge">{VOTE_KIND_INFO[vote.kind].label}</span>
-      <h2 className="mt-3 text-xl font-bold text-ink">{vote.title}</h2>
-      <p className="mt-1 text-sm text-ink/70">
-        {canPass(vote.kind, counted)
-          ? vote.abstainCount > 0
-            ? `Needs ${vote.yesNeeded} yes of ${counted} counted · ${vote.abstainCount} abstaining`
-            : `Needs ${vote.yesNeeded} yes of ${vote.presentCount} present.`
-          : `Needs ${vote.yesNeeded} yes, but only ${counted} are ${vote.abstainCount > 0 ? "counted" : "present"}, so it cannot pass.`}
+    <section aria-label="Open vote" className="panel relative">
+      <p className="pr-10 text-[15px] font-semibold text-gold-400">
+        {VOTE_KIND_INFO[vote.kind].label}
       </p>
+      <h2 className="mt-1 pr-8 text-[27px] leading-tight font-bold tracking-[-0.01em] text-ink">
+        {vote.title}
+      </h2>
 
-      <div className="mt-5">
+      {/* The numbers, as on Home: how many have answered, big, and what the vote needs on the
+          right. Then one dot per counted voter. */}
+      <div className="mt-5 flex items-end justify-between gap-3">
+        <p
+          className={`rounded-lg text-[52px] leading-[0.9] font-bold tracking-[-0.03em] text-ink tabular-nums ${
+            answeredChanged ? "flash" : ""
+          }`}
+        >
+          {vote.answered}
+          <span className="ml-2 text-lg font-medium tracking-normal text-ink/70">
+            of {counted} answered
+          </span>
+        </p>
+        <div className="text-right">
+          <p className="text-[17px] leading-6 font-bold text-ink">
+            {passable ? `Needs ${vote.yesNeeded} yes` : "Can’t pass"}
+          </p>
+          <p className="text-[15px] leading-5 font-medium text-ink/70">
+            {passable
+              ? `of ${counted} ${basis}`
+              : `needs ${vote.yesNeeded}, only ${counted} ${basis}`}
+          </p>
+          {passable && vote.abstainCount > 0 && (
+            <p className="text-[15px] leading-5 font-medium text-ink/70">
+              {vote.abstainCount} abstaining
+            </p>
+          )}
+        </div>
+      </div>
+      {counted > 0 && (
         <div
           role="progressbar"
           aria-label="Answered"
           aria-valuemin={0}
           aria-valuemax={counted}
           aria-valuenow={vote.answered}
-          className="h-1.5 w-full overflow-hidden rounded-full bg-gold-tint"
+          className="mt-4.5"
         >
-          <div
-            className="h-full rounded-full bg-gold-400 transition-[width] duration-500"
-            style={{
-              width: `${counted > 0 ? Math.min(100, (vote.answered / counted) * 100) : 0}%`,
-            }}
-          />
+          <MeterBar shown={shown} />
         </div>
-        <p
-          className={`mx-auto mt-2 w-fit px-2 text-center text-xs font-medium text-ink/60 tabular-nums ${
-            answeredChanged ? "flash" : ""
-          }`}
-        >
-          {vote.answered} of {counted} answered
-        </p>
-      </div>
+      )}
 
       <ExplainInfo
         kind={vote.kind}
@@ -129,18 +154,18 @@ export default function CurrentVoteCard({
       />
 
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-300">
+        <p role="alert" className="mt-3 text-sm text-bad">
           {error}
         </p>
       )}
 
       {vote.canAnswer ? (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-6 grid grid-cols-2 gap-3">
           {button("Yes", true, vote.myAnswer === "yes", vote.myAnswer === "no")}
           {button("No", false, vote.myAnswer === "no", vote.myAnswer === "yes")}
         </div>
       ) : (
-        <p className="mt-4 rounded-xl bg-gold-tint px-4 py-3 text-sm text-ink/80">
+        <p className="mt-6 rounded-2xl bg-gold-tint px-4 py-3 text-sm text-ink/80">
           {isRegent
             ? "The Regent counts the votes and does not vote."
             : "You can't answer this vote. Ask an officer if that looks wrong."}
@@ -148,7 +173,7 @@ export default function CurrentVoteCard({
       )}
       {controls}
       {vote.canAnswer && vote.myAnswer !== "none" && (
-        <p className="mt-3 text-center text-[13px] text-ink/70">
+        <p className="mt-4 text-center text-[14px] text-ink/70">
           You answered {vote.myAnswer}. You can change it until the vote closes.
         </p>
       )}

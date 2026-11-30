@@ -11,11 +11,43 @@ export type MenuItem = {
   Icon: ComponentType<{ className?: string }>;
 } & ({ to: string; onSelect?: never } | { onSelect: () => void; to?: never });
 
-// The panel that slides in from the right when the three-line button is pressed. A tap on the
-// dark area, the X, Escape, or any link inside closes it. While closed it is "inert", so it
-// can't be tabbed to or read out by a screen reader. Every member has this menu: the links
-// are whatever their roles allow (maybe none), and the notifications switch and Sign out are at
-// the bottom.
+// A round icon, the name and an arrow: the same row as the lists on the other screens. The icon's
+// circle fills with gold on the page you are on.
+function RowContent({
+  label,
+  Icon,
+  current,
+}: {
+  label: string;
+  Icon: ComponentType<{ className?: string }>;
+  current: boolean;
+}) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${
+          current ? "bg-gold-400 text-maroon-900" : "bg-gold-tint text-gold-400"
+        }`}
+      >
+        <Icon />
+      </span>
+      <span className="min-w-0 flex-1 text-[17px] font-bold text-ink">
+        {label}
+      </span>
+      <ChevronRightIcon className="h-5 w-5 shrink-0 text-ink/50" />
+    </>
+  );
+}
+
+const ROW =
+  "flex w-full items-center gap-3.5 rounded-2xl px-3 py-2.5 text-left transition-colors duration-150";
+
+// The panel that slides in from the right when the three-line button is pressed: the same
+// frosted glass as the tab bar. A tap on the dark area, the X, Escape, or any link inside closes
+// it. While closed it is "inert", so it can't be tabbed to or read out by a screen reader. Every
+// member has this menu: the links are whatever their roles allow (maybe none), and the
+// notifications switch and Sign out are at the bottom.
 export default function SideMenu({
   open,
   onClose,
@@ -49,30 +81,34 @@ export default function SideMenu({
       <div
         onClick={onClose}
         aria-hidden="true"
-        className={`fixed inset-0 z-30 bg-black/60 transition-opacity duration-200 ${
+        className={`fixed inset-0 z-30 bg-page/70 transition-opacity duration-300 ${
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
       <nav
         aria-label="Menu"
         inert={!open}
-        className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col rounded-l-3xl bg-surface transition-transform duration-200 ${
-          open ? "translate-x-0 shadow-xl" : "translate-x-full"
+        // More solid than the tab bar (80%, not 55%): this panel holds text and switches, so
+        // what scrolls behind it must not show through enough to hurt reading.
+        className={`glass fixed inset-y-0 right-0 z-40 flex w-72 flex-col rounded-l-3xl supports-[backdrop-filter]:bg-bar/80 transition-transform duration-300 ease-(--ease-out-strong) motion-reduce:transition-none ${
+          open ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between rounded-tl-3xl bg-maroon-700 px-4 py-3 text-gold-300">
-          <span className="font-bold">Menu</span>
+        <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-2">
+          <span className="text-2xl font-bold tracking-[-0.01em] text-ink">
+            Menu
+          </span>
           <button
             ref={closeButton}
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="rounded-full p-1.5 hover:bg-maroon-500"
+            className="grid h-11 w-11 place-items-center rounded-full text-ink/70 transition-colors hover:bg-gold-tint hover:text-ink"
           >
             <CloseIcon />
           </button>
         </div>
-        <ul className="space-y-1 p-3">
+        <ul className="space-y-1 px-3 pt-2">
           {items.map(({ to, onSelect, label, Icon }) => (
             <li key={label}>
               {to !== undefined ? (
@@ -80,16 +116,16 @@ export default function SideMenu({
                   to={to}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-2xl border px-4 py-3.5 font-semibold ${
+                    `${ROW} ${
                       isActive
-                        ? "border-gold-400 bg-gold-tint text-ink"
-                        : "border-line text-ink hover:bg-gold-tint"
+                        ? "bg-gold-tint"
+                        : "hover:bg-gold-tint/50 active:bg-gold-tint"
                     }`
                   }
                 >
-                  <Icon className="text-gold-400" />
-                  {label}
-                  <ChevronRightIcon className="ml-auto h-5 w-5 text-ink/40" />
+                  {({ isActive }) => (
+                    <RowContent label={label} Icon={Icon} current={isActive} />
+                  )}
                 </NavLink>
               ) : (
                 <button
@@ -98,11 +134,9 @@ export default function SideMenu({
                     onClose();
                     onSelect();
                   }}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-line px-4 py-3.5 text-left font-semibold text-ink hover:bg-gold-tint"
+                  className={`${ROW} hover:bg-gold-tint/50 active:bg-gold-tint`}
                 >
-                  <Icon className="text-gold-400" />
-                  {label}
-                  <ChevronRightIcon className="ml-auto h-5 w-5 text-ink/40" />
+                  <RowContent label={label} Icon={Icon} current={false} />
                 </button>
               )}
             </li>
@@ -110,17 +144,17 @@ export default function SideMenu({
         </ul>
         <NotificationSwitch />
         {/* Last, out of the way: a tap here ends the session on this device. */}
-        <div className="border-t border-gold-tint p-3">
+        <div className="border-t border-ink/10 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={onSignOut}
             disabled={signingOut}
-            className="btn-outline w-full"
+            className="min-h-11 w-full rounded-full bg-gold-tint py-3.5 font-semibold text-ink transition duration-150 hover:brightness-110 active:brightness-125 disabled:opacity-60"
           >
             {signingOut ? "Signing out…" : "Sign out"}
           </button>
           {signOutFailed && (
-            <p role="alert" className="mt-2 text-center text-sm text-red-300">
+            <p role="alert" className="mt-2 text-center text-sm text-bad">
               Couldn’t sign out. Try again.
             </p>
           )}

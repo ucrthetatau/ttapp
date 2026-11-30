@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { useDialogClose } from "../components/useDialogClose.ts";
 
 // The pop-up that puts an open vote in front of a member who still has to answer. Everything
 // behind it fades out, so the vote is the one thing on the screen. It uses the browser's own
@@ -18,6 +19,9 @@ export default function VoteModal({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // "Decide later" and Escape play the short exit before closing. Answering closes it at once,
+  // because the page behind brings the card back in the same moment.
+  const requestClose = useDialogClose(dialog);
 
   useEffect(() => {
     const el = dialog.current;
@@ -30,16 +34,21 @@ export default function VoteModal({
     <dialog
       ref={dialog}
       onClose={onDismiss}
+      // Escape is the same as "Decide later".
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
+      }}
       aria-label="Vote now"
-      className="fade-modal m-auto w-[calc(100%-2rem)] max-w-md overflow-visible bg-transparent p-0 backdrop:bg-black/70"
+      className="fade-modal m-auto w-[calc(100%-2rem)] max-w-md overflow-visible bg-transparent p-0 backdrop:bg-page/85"
     >
       {open && (
         <>
           {children}
           <button
             type="button"
-            onClick={() => dialog.current?.close()}
-            className="mt-3 w-full py-2 text-sm font-semibold text-white/80"
+            onClick={requestClose}
+            className="mt-3 min-h-11 w-full rounded-full px-4 py-3 text-[15px] font-semibold text-ink/80 transition-colors duration-150 hover:bg-gold-tint/50 active:bg-gold-tint"
           >
             Decide later
           </button>

@@ -42,7 +42,7 @@ export default function ExplainInfo({
   );
   if (alwaysOpen) {
     return (
-      <div className="mt-3 space-y-1 rounded-xl border border-line bg-gold-tint px-3 py-2 text-sm text-ink/80">
+      <div className="mt-3 space-y-1 rounded-xl bg-gold-tint px-3 py-2 text-sm text-ink/80">
         {lines}
       </div>
     );
