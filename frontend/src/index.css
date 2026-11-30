@@ -98,6 +98,12 @@ html {
   .panel {
     @apply relative rounded-3xl bg-surface p-5;
   }
+  /* The frosted-glass material shared by the floating tab bar and the menu button: translucent
+     dark maroon with a blur (a nearly solid fallback where the browser has no backdrop blur), a
+     faint light edge and a soft shadow. The page scrolls under it. */
+  .glass {
+    @apply bg-bar/95 shadow-[inset_0_1px_0_rgba(251,232,198,0.12),0_10px_30px_rgba(0,0,0,0.45)] ring-1 ring-ink/10 supports-[backdrop-filter]:bg-bar/55 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150;
+  }
   .btn-main {
     @apply rounded-full bg-gold-400 px-5 py-3.5 font-semibold text-maroon-900 transition-colors hover:bg-gold-300 active:bg-gold-300 disabled:opacity-50;
   }

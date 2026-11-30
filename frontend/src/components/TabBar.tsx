@@ -73,7 +73,7 @@ export default function TabBar() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
       <nav
         aria-label="Main"
-        className="pointer-events-auto mx-auto max-w-md rounded-full bg-bar/95 p-1.5 shadow-[inset_0_1px_0_rgba(251,232,198,0.12),0_10px_30px_rgba(0,0,0,0.45)] ring-1 ring-ink/10 supports-[backdrop-filter]:bg-bar/55 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150"
+        className="glass pointer-events-auto mx-auto max-w-md rounded-full p-1.5"
       >
         <ul className="relative flex">
           {/* The real tabs: the links. They are all the quiet color; the lens lights up the
