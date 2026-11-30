@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -19,6 +20,11 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+// Raw bytes (a picture). The driver hands them back as a Buffer.
+const bytea = customType<{ data: Buffer }>({
+  dataType: () => "bytea",
+});
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () =>
@@ -380,3 +386,51 @@ export const jobRuns = pgTable("job_runs", {
   jobName: text("job_name").primaryKey(),
   lastRunAt: timestamp("last_run_at", { withTimezone: true }).notNull(),
 }).enableRLS();
+
+// The Featured row at the top of Home: links and pictures members want everyone to see right
+// now. A "link" opens an address; an "image" is only a picture (shown fullscreen). A link may
+// carry a cover picture (fetched from the page, or uploaded). The picture bytes live here,
+// already shrunk by the phone, and are served through the backend, never hotlinked.
+// Removing an item is a soft delete (deleted_at, bytes cleared) so it still counts toward a
+// member's one-new-item-a-week limit; otherwise add, delete, add would get around it.
+export const featuredItems = pgTable(
+  "featured_items",
+  {
+    id: id(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => members.id),
+    kind: text("kind").notNull(), // "link" | "image"
+    title: text("title").notNull(),
+    url: text("url"), // links only
+    imageData: bytea("image_data"),
+    imageType: text("image_type"), // "image/jpeg", "image/png" or "image/webp"
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("featured_items_kind", sql`${t.kind} in ('link', 'image')`),
+    check(
+      "featured_items_title_length",
+      // A link needs a title; a picture on its own may have none (stored as an empty string).
+      sql`length(trim(${t.title})) <= 80 and (${t.kind} = 'image' or length(trim(${t.title})) >= 1)`,
+    ),
+    check(
+      "featured_items_https",
+      sql`${t.url} is null or ${t.url} like 'https://%'`,
+    ),
+    check(
+      "featured_items_image_type",
+      sql`(${t.imageData} is null) = (${t.imageType} is null)`,
+    ),
+    // A live link has an address; a live image has a picture and no address.
+    check(
+      "featured_items_shape",
+      sql`${t.deletedAt} is not null
+        or (${t.kind} = 'link' and ${t.url} is not null)
+        or (${t.kind} = 'image' and ${t.url} is null and ${t.imageData} is not null)`,
+    ),
+    index("featured_items_by_member").on(t.createdBy, t.createdAt),
+  ],
+).enableRLS();

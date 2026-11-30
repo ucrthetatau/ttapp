@@ -5,6 +5,9 @@ import type { NextFunction, Request, Response } from "express";
 export type Action =
   | "dashboard.view"
   | "driveLinks.view"
+  | "featured.view"
+  | "featured.add" // limited to one new item a week unless featured.unlimited
+  | "featured.manageOwn" // edit and remove your own items
   | "posts.create"
   | "posts.edit" // your own posts
   | "posts.delete" // your own posts
@@ -14,6 +17,8 @@ export type Action =
   | "members.manage"
   | "members.setVoting" // switch a member's right to vote on or off
   | "driveLinks.manage"
+  | "featured.removeAny" // take down anyone's featured item
+  | "featured.unlimited" // add without the one-a-week limit
   | "dashboard.manage" // choose the sheets and calendars the dashboard reads
   | "votes.open"
   | "votes.close"
@@ -24,6 +29,9 @@ export type Action =
 const memberActions: Action[] = [
   "dashboard.view",
   "driveLinks.view",
+  "featured.view",
+  "featured.add",
+  "featured.manageOwn",
   "posts.create",
   "posts.edit",
   "posts.delete",
@@ -35,6 +43,8 @@ const officerActions: Action[] = [
   "members.manage",
   "members.setVoting",
   "driveLinks.manage",
+  "featured.removeAny",
+  "featured.unlimited",
   "dashboard.manage",
   "posts.deleteAny",
 ];

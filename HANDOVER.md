@@ -204,6 +204,14 @@ Every color is a token in `frontend/src/index.css` under `@theme` (`page`, `surf
 
 **To try a color change without touching the live site:** make a local branch, edit the tokens, run `npm run dev:backend` and `npm run dev:frontend`, look at it. Do not push. To undo: `git restore .` then `git checkout main`. Check contrast on the dashboard, Posts, Votes, Links and the pop-ups before shipping a new palette.
 
+## Featured (the row at the top of Home)
+
+Links and pictures members want everyone to see right now, as a swipeable carousel (one card at a time, with dots and, with a mouse, arrows) above the member's standing. A link card opens its page; a picture card opens fullscreen. Any member can add an item; a regular member gets **one new item per rolling 7 days** (removed items still count, so add-delete-add does not get around it); officers and admins are unlimited. The owner edits or removes their own item; officers and admins can remove any. Nothing expires: items stay until removed. Cards are in the order they were added (a queue: the first one added is the first card, later ones are further along the swipe), **Featured holds at most 5 items** (`FEATURED_MAX` in `shared/src/index.ts`) for everyone, officers included: adding to a full Featured is refused (the backend answers 409 and the app shows a small "Featured is full" pop-up) until someone removes one.
+
+- **Pictures** are shrunk on the phone (about 1200 px JPEG), sent as base64 text and stored in the database (`featured_items.image_data`, migration 0016), then served through `GET /api/featured/:id/image` behind login. The backend checks the real bytes (JPEG, PNG or WebP, 800 KB max); SVG is refused. Removing an item erases the picture but keeps the row.
+- **Link previews:** when a link is added without a cover, the backend fetches the page and stores its `og:image`. That is a server fetching an address a member typed, so it is locked down (`backend/src/features/featured/preview.ts`): https on port 443 only, public addresses only (checked at connect time, on every redirect), a 6 second limit, size caps. A failure just means no preview. Google Sheets and Forms never have one, so those cards show an icon unless the member uploads a cover.
+- Featured has its own larger JSON body limit (`backend/src/index.ts`), mounted before the general parser.
+
 ## Changing the database
 
 Table changes are migration files in `backend/drizzle/`. To apply them: `npm run db:migrate -w backend` with `DATABASE_URL` pointing at the target database.
