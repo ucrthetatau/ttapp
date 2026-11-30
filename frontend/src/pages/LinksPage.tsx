@@ -37,7 +37,7 @@ export default function LinksPage() {
 
   return (
     <main className="mx-auto max-w-2xl pt-3">
-      <h1 className="mb-1 flex min-h-11 items-center pl-14 text-[32px] leading-tight font-extrabold text-ink">
+      <h1 className="mb-1 flex min-h-11 items-center pr-14 text-[32px] leading-tight font-extrabold text-ink">
         Links
       </h1>
       <p className="mb-4 text-sm text-ink/60">

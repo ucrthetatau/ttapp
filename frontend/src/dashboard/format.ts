@@ -15,6 +15,24 @@ export function formatNumber(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
+export const points = (n: number) =>
+  `${formatNumber(n)} point${n === 1 ? "" : "s"}`;
+
+// How far from the line, in words: "11 points above", "13 points below", "Right on the line".
+// The line is the goal, so this says where you stand against it, never against 100%.
+export function gapText(percent: number, threshold: number): string {
+  const gap = Math.round((percent - threshold) * 10) / 10;
+  if (gap === 0) return "Right on the line";
+  return gap > 0 ? `${points(gap)} above` : `${points(-gap)} below`;
+}
+
+// The same, as one sentence for screen readers and pop-ups.
+export function lineCaption(percent: number, threshold: number): string {
+  const gap = Math.round((percent - threshold) * 10) / 10;
+  if (gap === 0) return `Right on the ${threshold}% line`;
+  return `${gapText(percent, threshold)} the ${threshold}% line`;
+}
+
 const MONTHS = [
   "Jan",
   "Feb",

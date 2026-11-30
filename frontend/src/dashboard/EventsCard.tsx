@@ -1,9 +1,8 @@
 import type { DashboardEvent, DashboardEventsResponse } from "@ttapp/shared";
-import { useState } from "react";
-import DetailsDialog from "./DetailsDialog.tsx";
+import SectionTitle from "../components/SectionTitle.tsx";
+import { Skeleton } from "../components/Skeleton.tsx";
 import { useCard } from "./useCard.ts";
 import { useNow } from "../common/useNow.ts";
-import { LineSkeleton } from "../components/Skeleton.tsx";
 
 const DAY_MS = 86_400_000;
 
@@ -31,229 +30,178 @@ const startOfDay = (date: Date) =>
 const timeOf = (date: Date) =>
   date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-// "Today", "Tomorrow", a weekday for the coming week, then a short date.
-function dayWord(date: Date, now: Date): string {
+// "Today", "Tomorrow", then a short date ("Dec 5").
+function dateLabel(date: Date, now: Date): string {
   const days = Math.round((startOfDay(date) - startOfDay(now)) / DAY_MS);
   if (days === 0) return "Today";
   if (days === 1) return "Tomorrow";
-  if (days > 1 && days < 7) {
-    return date.toLocaleDateString(undefined, { weekday: "long" });
-  }
-  return date.toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-// "Today · 5:00 PM", "Tomorrow · All day", or "Happening now · until 8:00 PM".
-function whenText(event: DashboardEvent, now: Date): string {
+// How far away the event is, live (the page's clock ticks every minute): "Now", "in 40 min",
+// "in 3 h 20 min", "Tomorrow", "in 5 days". Past a day it counts calendar days, so an all-day
+// event on Saturday says "in 5 days" however late in the day you look.
+function countdown(event: DashboardEvent, now: Date): string {
   const start = startOf(event);
-  const end = endOf(event);
-  if (start <= now && now < end) {
-    return event.allDay
-      ? "Happening now · All day"
-      : `Happening now · until ${timeOf(end)}`;
-  }
-  return `${dayWord(start, now)} · ${event.allDay ? "All day" : timeOf(start)}`;
-}
-
-// A calendar page: the month in a maroon strip, the day number big underneath.
-function DateTile({ date }: { date: Date }) {
-  return (
-    <span className="block w-14 shrink-0 overflow-hidden rounded-xl border border-line bg-surface text-center">
-      <span className="block bg-gold-400 py-0.5 text-[11px] font-bold tracking-wider text-maroon-900 uppercase">
-        {date.toLocaleDateString(undefined, { month: "short" })}
-      </span>
-      <span className="block py-1 text-2xl leading-none font-extrabold text-ink">
-        {date.getDate()}
-      </span>
-    </span>
+  if (start <= now && now < endOf(event)) return "Now";
+  const days = Math.round((startOfDay(start) - startOfDay(now)) / DAY_MS);
+  if (days >= 2) return `in ${days} days`;
+  if (days === 1) return "Tomorrow";
+  if (event.allDay) return "Today";
+  const minutes = Math.max(
+    1,
+    Math.round((start.getTime() - now.getTime()) / 60_000),
   );
+  if (minutes < 60) return `in ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `in ${hours} h` : `in ${hours} h ${rest} min`;
 }
 
-function Icon({ children }: { children: React.ReactNode }) {
+// "Theta Tau · All day", "Theta Tau · 5:00 PM", or "Theta Tau · Until 8:00 PM" while it is on.
+function subtitle(event: DashboardEvent, now: Date): string {
+  const start = startOf(event);
+  const happening = start <= now && now < endOf(event);
+  const when = event.allDay
+    ? "All day"
+    : happening
+      ? `Until ${timeOf(endOf(event))}`
+      : timeOf(start);
+  return `${event.calendar} · ${when}`;
+}
+
+function CalendarIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="14"
-      height="14"
+      width="18"
+      height="18"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.2"
+      strokeWidth="2.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="shrink-0"
     >
-      {children}
+      <rect x="3.5" y="5" width="17" height="15" rx="3" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
     </svg>
   );
 }
 
-// `wrap` lets a long title use two lines (in the pop-up); on the dashboard card it stays on one.
-function EventBody({
+// One event on the timeline: the date and how soon on the left, a dot on a line down the middle
+// (gold and filled for the next event, quieter for the rest), and the title with its details.
+function EventRow({
   event,
   now,
-  wrap = false,
+  next,
+  last,
 }: {
   event: DashboardEvent;
   now: Date;
-  wrap?: boolean;
+  next: boolean;
+  last: boolean;
 }) {
+  const soon = countdown(event, now);
   return (
-    <span className="flex items-center gap-4">
-      <DateTile date={startOf(event)} />
-      <span className="block min-w-0 flex-1">
-        <span className="block text-xs font-bold tracking-wide text-gold-400 uppercase">
-          {event.calendar}
-        </span>
+    <li className={`flex gap-3 ${last ? "" : "pb-5"}`}>
+      <div className="w-15 shrink-0 pt-0.5 text-right">
+        <p className="text-[17px] leading-tight font-bold text-ink">
+          {dateLabel(startOf(event), now)}
+        </p>
+        <p
+          className={`text-[13px] tabular-nums ${soon === "Now" ? "font-semibold text-gold-400" : "text-ink/70"}`}
+        >
+          {soon}
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-col items-center">
         <span
-          className={`text-lg font-bold text-ink ${
-            // line-clamp sets its own display, so "block" must not be added alongside it
-            wrap ? "line-clamp-2 break-words" : "block truncate"
+          aria-hidden="true"
+          className={`flex h-9 w-9 items-center justify-center rounded-full ${
+            next ? "bg-gold-400 text-maroon-900" : "bg-gold-tint text-gold-400"
           }`}
         >
-          {event.title}
+          <CalendarIcon />
         </span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-sm text-ink/70">
-          <Icon>
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </Icon>
-          {whenText(event, now)}
-        </span>
-        {event.location && (
-          <span className="mt-0.5 flex items-center gap-1.5 text-sm text-ink/60">
-            <Icon>
-              <path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z" />
-              <circle cx="12" cy="10" r="2.5" />
-            </Icon>
-            <span className="truncate">{event.location}</span>
-          </span>
+        {!last && (
+          <span className="mt-1.5 -mb-5 w-0.5 flex-1 rounded-full bg-ink/15" />
         )}
-      </span>
-    </span>
+      </div>
+      <div className="min-w-0 flex-1 pt-px">
+        <p className="text-lg leading-tight font-bold wrap-break-word text-ink">
+          {event.title}
+        </p>
+        <p className="text-[15px] text-ink/70">{subtitle(event, now)}</p>
+        {event.location && (
+          <p className="truncate text-[15px] text-ink/70">{event.location}</p>
+        )}
+      </div>
+    </li>
   );
 }
 
-// A small arrow in the corner: the same hint the standing tile uses that the card can be tapped.
-function Chevron() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="absolute top-3 right-3 text-ink/30"
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-// "Upcoming events": the next event on one card, with a second card tucked behind it that says
-// "+N more upcoming". Tapping either opens a pop-up with the next few, so the dashboard stays
-// short; the arrow and the card behind say there is more to see.
+// "Upcoming": the next few events across all calendars as a timeline in one card. The backend
+// sends at most three, so the whole list is on the screen and there is nothing to open.
 export default function EventsCard() {
   const { state } = useCard<DashboardEventsResponse>("/api/dashboard/events");
-  const [open, setOpen] = useState(false);
   const now = useNow();
 
+  let body: React.ReactNode;
   if (state.status === "loading") {
-    return (
-      <section className="card" aria-label="Upcoming events">
-        <LineSkeleton label="Loading events" />
-      </section>
+    // Shaped like two timeline rows, so the page doesn't jump when the events arrive.
+    body = (
+      <div role="status" aria-label="Loading events" className="space-y-5">
+        {[0, 1].map((row) => (
+          <div key={row} className="flex gap-3">
+            <Skeleton className="h-10 w-15 shrink-0" />
+            <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-5 w-4/5" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          </div>
+        ))}
+      </div>
     );
-  }
-  if (state.status === "error") {
-    return (
-      <section className="card" aria-label="Upcoming events">
-        <p role="alert" className="text-sm text-red-300">
-          Events: {state.message}
-        </p>
-      </section>
+  } else if (state.status === "error") {
+    body = (
+      <p role="alert" className="text-sm text-bad">
+        Events: {state.message}
+      </p>
+    );
+  } else if (state.data.events.length === 0) {
+    body = <p className="text-sm text-ink/70">No upcoming events.</p>;
+  } else {
+    const { events } = state.data;
+    body = (
+      <ul>
+        {events.map((event, index) => (
+          <EventRow
+            key={`${event.start}-${event.title}-${index}`}
+            event={event}
+            now={now}
+            next={index === 0}
+            last={index === events.length - 1}
+          />
+        ))}
+      </ul>
     );
   }
 
-  const { events, failed } = state.data;
-  const note = failed.length > 0 && (
-    <p className="mt-2 text-xs text-ink/60">
-      Couldn’t load: {failed.join(", ")}
-    </p>
-  );
-
-  if (events.length === 0) {
-    return (
-      <section className="card" aria-label="Upcoming events">
-        <p className="text-sm text-ink/70">No upcoming events.</p>
-        {note}
-      </section>
-    );
-  }
-
-  const next = events[0];
-  const more = events.length - 1;
+  const failed = state.status === "loaded" ? state.data.failed : [];
 
   return (
-    <section aria-label="Upcoming events">
-      <div className={`relative ${more > 0 ? "pb-7" : ""}`}>
-        {more > 0 && (
-          // A second card tucked behind the first, with only its bottom strip showing, like the
-          // next card in a stack. It says how many more there are, and tapping it opens the same
-          // pop-up as the card (it is hidden from screen readers, which use the card's button).
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            onClick={() => setOpen(true)}
-            className="absolute inset-x-3 bottom-0 h-14 rounded-2xl border border-line bg-gold-tint px-4 pt-8 text-left text-xs font-bold tracking-wide text-gold-400"
-          >
-            +{more} more upcoming
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label={`Upcoming events. Next: ${next.title}. Show ${
-            more > 0 ? `the next ${events.length}` : "details"
-          }.`}
-          className="card relative block w-full text-left transition hover:border-gold-400 active:scale-[0.99]"
-        >
-          <Chevron />
-          {/* Room on the right so a long title never runs under the arrow. */}
-          <span className="block pr-5">
-            <EventBody event={next} now={now} />
-          </span>
-        </button>
-      </div>
-      {note}
-      <DetailsDialog
-        open={open}
-        title="Upcoming events"
-        onClose={() => setOpen(false)}
-      >
-        <p className="mb-3 pr-8 text-xl font-extrabold text-ink">
-          Upcoming events
+    <>
+      <SectionTitle>Upcoming</SectionTitle>
+      <section className="panel" aria-label="Upcoming events">
+        {body}
+      </section>
+      {failed.length > 0 && (
+        <p className="mt-2 px-1 text-xs text-ink/70">
+          Couldn’t load: {failed.join(", ")}
         </p>
-        <ul className="divide-y divide-line">
-          {events.map((event, index) => (
-            <li
-              key={`${event.start}-${event.title}-${index}`}
-              className="py-3 first:pt-0 last:pb-0"
-            >
-              <EventBody event={event} now={now} wrap />
-            </li>
-          ))}
-        </ul>
-        {note}
-      </DetailsDialog>
-    </section>
+      )}
+    </>
   );
 }

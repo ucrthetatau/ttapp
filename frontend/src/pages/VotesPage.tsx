@@ -210,7 +210,7 @@ export default function VotesPage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 pt-3">
-      <h1 className="flex min-h-11 items-center pl-14 text-[32px] leading-tight font-extrabold text-ink">
+      <h1 className="flex min-h-11 items-center pr-14 text-[32px] leading-tight font-extrabold text-ink">
         Votes
       </h1>
 

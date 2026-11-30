@@ -6,18 +6,27 @@
   --color-maroon-900: #3d0000;
   --color-maroon-700: #5c0000;
   --color-maroon-500: #7a0c16;
-  /* The dark look. page = the app background, surface = cards, bar = tab bar. gold-tint keeps
-     its old name (it is used in many files) but is now a slightly raised dark surface, used for
-     hover and pressed states. ink is the main text color (cream), line is the thin gold border. */
-  --color-page: #6e0b1d;
-  --color-surface: #2a090d;
-  --color-bar: #4a0713;
+  /* The dark look. page = the app background (the deepest maroon), surface = cards (the chapter
+     maroon, a step lighter than the page so cards lift off it without borders), bar = tab bar.
+     gold-tint keeps its old name (it is used in many files) but is now the raised step above a
+     card, used for hover, pressed states and icon circles. ink is the main text color (cream),
+     line is the thin gold border. */
+  --color-page: #2a090d;
+  --color-surface: #4f0e16;
+  --color-bar: #1e0609;
   --color-gold-400: #e9b04a;
   --color-gold-300: #f6d48f;
-  --color-gold-tint: #3d1218;
+  --color-gold-tint: #6e0b1d;
   --color-line: #b9822d;
   --color-ink: #fbe8c6;
   --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.35);
+  /* Status colors fitted to the maroon and gold page instead of stock green and red: a soft
+     mint green and a coral red, both light enough to read on the cards (APCA 60 or better). The
+     green sits away from the gold accent, so a color-blind member doesn't mistake one for the
+     other. Always shown next to words ("Paid up", "Owed"), never alone. Use text-ok and
+     text-bad. */
+  --color-ok: oklch(0.84 0.11 158);
+  --color-bad: oklch(0.81 0.115 27);
 
   /* The intro screen: the colored logo is revealed from the bottom up. "both" keeps the
      empty starting state until the animation begins. */
@@ -45,6 +54,9 @@
   --gold-tint: var(--color-gold-tint);
   --line: var(--color-line);
   --ink: var(--color-ink);
+  /* The one curve for things entering the screen: starts fast so the response reads as instant,
+     then settles. The CSS keyword ease-out is too gentle to feel like a decision. */
+  --ease-out-strong: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Once the app has loaded, the html element matches the page, so a gap at the top or bottom
@@ -80,6 +92,11 @@ html {
 @layer components {
   .card {
     @apply relative rounded-2xl border border-line bg-surface p-5 shadow-soft;
+  }
+  /* The new card: the chapter maroon on the deeper page, big rounded corners, and no border or
+     shadow (the step in color is the only depth cue). Used on Home first; .card is unchanged. */
+  .panel {
+    @apply relative rounded-3xl bg-surface p-5;
   }
   .btn-main {
     @apply rounded-full bg-gold-400 px-5 py-3.5 font-semibold text-maroon-900 transition-colors hover:bg-gold-300 active:bg-gold-300 disabled:opacity-50;
@@ -211,8 +228,84 @@ html {
   }
 }
 .fade-modal[open] {
-  animation: modal-in 0.25s ease-out;
+  animation: modal-in 0.25s var(--ease-out-strong);
 }
 .fade-modal[open]::backdrop {
-  animation: backdrop-in 0.25s ease-out;
+  animation: backdrop-in 0.25s var(--ease-out-strong);
+}
+
+/* Leaving: shorter and quieter than the entrance (a fade and a small drop), then the dialog
+   closes itself. DetailsDialog sets data-closing; other dialogs never do, so they still close
+   at once. */
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+.fade-modal[data-closing] {
+  animation: modal-out 0.18s var(--ease-out-strong) forwards;
+}
+.fade-modal[data-closing]::backdrop {
+  animation: backdrop-out 0.18s var(--ease-out-strong) forwards;
+}
+
+/* A number changing digit by digit (components/RollNumber.tsx): the new digit rises in through
+   a faint blur while the old one leaves the same way, or both fall when the value drops. */
+@keyframes roll-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+    filter: blur(0.1em);
+  }
+}
+@keyframes roll-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6em);
+    filter: blur(0.1em);
+  }
+}
+@keyframes roll-out-up {
+  to {
+    opacity: 0;
+    transform: translateY(-0.6em);
+    filter: blur(0.1em);
+  }
+}
+@keyframes roll-out-down {
+  to {
+    opacity: 0;
+    transform: translateY(0.6em);
+    filter: blur(0.1em);
+  }
+}
+.roll-in-up {
+  animation: roll-in-up 0.45s var(--ease-out-strong) both;
+}
+.roll-in-down {
+  animation: roll-in-down 0.45s var(--ease-out-strong) both;
+}
+.roll-out-up {
+  animation: roll-out-up 0.45s var(--ease-out-strong) both;
+}
+.roll-out-down {
+  animation: roll-out-down 0.45s var(--ease-out-strong) both;
+}
+/* Reduce Motion: the number changes in place, with no movement. After the rules above so it
+   wins. */
+@media (prefers-reduced-motion: reduce) {
+  .roll-in-up,
+  .roll-in-down {
+    animation: none;
+  }
+  .roll-out-up,
+  .roll-out-down {
+    display: none;
+  }
 }

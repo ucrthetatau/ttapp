@@ -26,7 +26,12 @@ import {
 import { requirePermission } from "../../common/permissions.ts";
 import { pushPublicKey, pushToMember } from "../../common/push.ts";
 import { validateBody } from "../../common/validate.ts";
-import { SHOWN_EVENTS, checkCalendar, readCalendar } from "./calendar.ts";
+import {
+  SHOWN_EVENTS,
+  checkCalendar,
+  hidesBirthdays,
+  readCalendar,
+} from "./calendar.ts";
 import { duesAudience, reminderBody } from "./reminders.ts";
 import {
   GoogleError,
@@ -119,7 +124,9 @@ dashboardRouter.get(
       .where(eq(dashboardSources.kind, "calendar"));
 
     const results = await Promise.allSettled(
-      calendars.map((calendar) => readCalendar(calendar.googleId)),
+      calendars.map((calendar) =>
+        readCalendar(calendar.googleId, hidesBirthdays(calendar.label)),
+      ),
     );
     const events: DashboardEvent[] = [];
     const failed: string[] = [];
