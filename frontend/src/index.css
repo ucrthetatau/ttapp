@@ -46,7 +46,7 @@
   }
 }
 
-/* Short names for plain CSS files (SignInPage.css). Same values, one source. */
+/* Short names for plain CSS and inline styles. Same values, one source. */
 :root {
   color-scheme: dark;
   --page: var(--color-page);
