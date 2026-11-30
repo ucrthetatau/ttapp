@@ -61,11 +61,17 @@ async function showPush(event: PushEvent): Promise<void> {
 
   // If the app is open and on screen, the doorbell has already updated the page, so a popup
   // would only repeat it. Anywhere else (closed, minimised, another tab) show it.
-  const windows = await self.clients.matchAll({
-    type: "window",
-    includeUncontrolled: true,
-  });
-  if (windows.some((window) => window.visibilityState === "visible")) return;
+  //
+  // Except for a message marked alwaysShow (a vote opening): showing nothing is a "silent push",
+  // which Apple does not allow on an installed iPhone app, and enough of them make iOS cancel
+  // the member's subscription so they stop hearing about votes at all.
+  if (!message.alwaysShow) {
+    const windows = await self.clients.matchAll({
+      type: "window",
+      includeUncontrolled: true,
+    });
+    if (windows.some((window) => window.visibilityState === "visible")) return;
+  }
 
   await self.registration.showNotification(message.title, {
     body: message.body,

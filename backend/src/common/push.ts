@@ -117,6 +117,9 @@ export async function pushVoteOpened(
         body: title,
         url: "/votes",
         tag: `vote-${voteId}`,
+        // Never silent: on iPhone a push that shows nothing can get the subscription cancelled,
+        // and this is the one message a member must not stop receiving.
+        alwaysShow: true,
       },
       // Votes are time-sensitive, so ask the push service to deliver right away.
       "high",
