@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/auth.ts";
+import { useDialogClose } from "../components/useDialogClose.ts";
 import { bannerSeen, markBannerSeen } from "./push.ts";
 import { usePush } from "./pushContext.ts";
 
@@ -27,6 +28,9 @@ export default function PushBanner() {
   const [dismissedFor, setDismissedFor] = useState<number | null>(null);
   const seen = dismissedFor === version;
   const dialog = useRef<HTMLDialogElement>(null);
+  // Every way of closing (the buttons and Escape) plays the short exit first; the dialog's own
+  // close event then runs finish() below.
+  const requestClose = useDialogClose(dialog);
 
   // Notifications are on, however that happened (this pop-up, the menu switch, an earlier
   // visit): the member knows about the feature, so it is done for good. The effect only writes
@@ -53,69 +57,77 @@ export default function PushBanner() {
 
   if (!visible) return null;
 
+  // Runs when the pop-up has closed, however it closed: the one chance is used up for good.
   function finish() {
     if (!email) return;
     markBannerSeen(email, version);
     setDismissedFor(version);
-    dialog.current?.close();
   }
 
   async function turnOn() {
     // A failure keeps the pop-up (with the error) instead of silently using up the one chance.
-    if (await toggle()) finish();
+    if (await toggle()) requestClose();
   }
 
   return (
     <dialog
       ref={dialog}
       onClose={finish}
+      // Escape: play the exit instead of the browser's instant close.
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
+      }}
       aria-labelledby="push-banner-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-0 p-0 shadow-[0_20px_50px_rgba(0,0,0,0.3)] backdrop:bg-maroon-900/50"
+      className="fade-modal m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-0 p-0 backdrop:bg-maroon-900/50"
     >
-      <div className="rounded-3xl bg-gold-tint p-6 text-center">
-        <h2 id="push-banner-title" className="text-2xl font-bold text-ink">
+      <div className="rounded-3xl border border-ink/10 bg-surface p-6 text-center">
+        <h2
+          id="push-banner-title"
+          className="text-2xl font-bold tracking-[-0.01em] text-ink"
+        >
           {needsInstall ? "Turn on notifications" : "Allow notifications"}
         </h2>
         {needsInstall ? (
           <>
-            <p className="mt-2 text-ink">
+            <p className="mt-3 text-[17px] text-ink/90">
               You need them for votes, announcements and dues. On iPhone, tap
               Share, then Add to Home Screen, open the app from there, and turn
               them on in the menu.
             </p>
             <button
               type="button"
-              onClick={finish}
-              className="btn-main mt-5 w-full"
+              onClick={requestClose}
+              className="btn-main mt-6 min-h-11 w-full py-4"
             >
               Got it
             </button>
           </>
         ) : (
           <>
-            <p className="mt-2 text-ink">
+            <p className="mt-3 text-[17px] text-ink/90">
               You need them for votes, announcements and dues. Tap the button,
               then tap Allow when your phone asks.
             </p>
             {error && (
-              <p role="alert" className="mt-3 text-sm text-red-300">
+              <p role="alert" className="mt-3 text-sm text-bad">
                 {error}
               </p>
             )}
-            <div className="mt-5 flex flex-col gap-2">
+            <div className="mt-6 flex flex-col gap-1">
               <button
                 type="button"
                 onClick={turnOn}
                 disabled={state === "busy"}
-                className="btn-main w-full"
+                className="btn-main min-h-11 w-full py-4"
               >
                 Allow notifications
               </button>
               <button
                 type="button"
-                onClick={finish}
+                onClick={requestClose}
                 disabled={state === "busy"}
-                className="px-4 py-2 text-sm font-semibold text-ink/70"
+                className="min-h-11 rounded-full px-4 py-3 text-[15px] font-semibold text-ink/80 transition-colors duration-150 hover:bg-gold-tint/50 active:bg-gold-tint disabled:opacity-60"
               >
                 Not now
               </button>
