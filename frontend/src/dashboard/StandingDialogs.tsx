@@ -1,7 +1,10 @@
 import type { MyDuesResponse, MyRequirementsResponse } from "@ttapp/shared";
 import type { ReactNode } from "react";
+import { useSettled } from "../common/useSettled.ts";
+import RollNumber from "../components/RollNumber.tsx";
 import DetailsDialog from "./DetailsDialog.tsx";
-import { formatMoney, formatNumber } from "./format.ts";
+import { formatMoney, formatNumber, lineCaption } from "./format.ts";
+import { MeterBar } from "./MeterBar.tsx";
 import type { CardState } from "./useCard.ts";
 
 function SheetLink({ href, label }: { href: string; label: string }) {
@@ -10,18 +13,24 @@ function SheetLink({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="btn-main mt-5 block text-center"
+      className="btn-main mt-6 block text-center"
     >
       {label}
     </a>
   );
 }
 
+// The small label at the top of a pop-up. The big number below it says the rest.
+function Heading({ children }: { children: ReactNode }) {
+  return <h2 className="mb-1 pr-10 text-sm text-ink/70">{children}</h2>;
+}
+
+// A label and its value on one line. No divider lines: the spacing groups them.
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-0">
-      <dt className="text-ink/60">{label}</dt>
-      <dd className="text-right font-semibold text-ink">{value}</dd>
+    <div className="flex items-baseline justify-between gap-3 py-1.5">
+      <dt className="text-sm text-ink/70">{label}</dt>
+      <dd className="text-right font-medium text-ink tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -58,15 +67,15 @@ export function DuesDialog({
       const owed = data.stillToPay;
       body = (
         <>
-          <p className="text-4xl font-extrabold text-gold-400">
+          <p className="text-5xl leading-none font-bold text-ink tabular-nums">
             {formatMoney(owed)}
           </p>
           <p
-            className={`mb-3 text-sm font-semibold ${owed > 0 ? "text-red-300" : "text-green-300"}`}
+            className={`mt-2 text-sm font-medium ${owed > 0 ? "text-bad" : "text-ok"}`}
           >
-            {owed > 0 ? "still to pay" : "paid up"}
+            {owed > 0 ? "Still to pay" : "Paid up"}
           </p>
-          <dl>
+          <dl className="mt-5">
             <Row label="Status" value={data.status || "—"} />
             <Row label="Charged" value={formatMoney(data.charged)} />
             <Row label="Paid" value={formatMoney(data.paid)} />
@@ -78,9 +87,46 @@ export function DuesDialog({
   }
   return (
     <DetailsDialog open={open} title="Dues" onClose={onClose}>
-      <h2 className="mb-2 pr-10 font-bold text-ink">Dues</h2>
+      <Heading>Dues</Heading>
       {body}
     </DetailsDialog>
+  );
+}
+
+// The number and bar for a member who is on the sheet. Its own component because the number
+// rolls up each time the pop-up opens, which needs a hook.
+function RequirementsBody({
+  percent,
+  threshold,
+  onTrack,
+  sheetUrl,
+}: {
+  percent: number;
+  threshold: number;
+  onTrack: boolean;
+  sheetUrl: string;
+}) {
+  // No key: the number rolls in from 0 each time the pop-up opens.
+  const shown = useSettled(Math.max(0, Math.min(100, percent)));
+  return (
+    <>
+      <p className="text-5xl leading-none font-bold text-ink tabular-nums">
+        <RollNumber value={shown} text={formatNumber(shown)} />%
+      </p>
+      <div
+        className="mt-5"
+        role="img"
+        aria-label={`${formatNumber(percent)} percent, ${threshold} percent needed`}
+      >
+        <MeterBar shown={shown} threshold={threshold} />
+      </div>
+      <p
+        className={`mt-3 text-sm font-medium ${onTrack ? "text-ok" : "text-bad"}`}
+      >
+        {lineCaption(percent, threshold)}
+      </p>
+      <SheetLink href={sheetUrl} label="Open requirements sheet" />
+    </>
   );
 }
 
@@ -109,46 +155,19 @@ export function RequirementsDialog({
         </>
       );
     } else {
-      const percent = Math.max(0, Math.min(100, data.percent));
-      const short = data.threshold - data.percent;
       body = (
-        <>
-          <p className="text-4xl font-extrabold text-gold-400">
-            {formatNumber(data.percent)}%
-          </p>
-          <p
-            className={`mb-3 text-sm font-semibold ${data.onTrack ? "text-green-300" : "text-red-300"}`}
-          >
-            of voting requirements met
-          </p>
-          {/* The bar, with a tick where the cut-off is. */}
-          <div
-            className="relative h-3 rounded-full bg-ink/20"
-            role="img"
-            aria-label={`${formatNumber(data.percent)} percent, ${data.threshold} percent needed`}
-          >
-            <div
-              className="h-full rounded-full bg-gold-400"
-              style={{ width: `${percent}%` }}
-            />
-            <div
-              className="absolute -top-1 h-5 w-0.5 bg-ink"
-              style={{ left: `${data.threshold}%` }}
-            />
-          </div>
-          <p className="mt-3 text-ink">
-            {data.onTrack
-              ? `On track. You need ${data.threshold}%.`
-              : `You need ${data.threshold}%. You’re ${formatNumber(short)} point${short === 1 ? "" : "s"} short.`}
-          </p>
-          <SheetLink href={data.sheetUrl} label="Open requirements sheet" />
-        </>
+        <RequirementsBody
+          percent={data.percent}
+          threshold={data.threshold}
+          onTrack={data.onTrack}
+          sheetUrl={data.sheetUrl}
+        />
       );
     }
   }
   return (
     <DetailsDialog open={open} title="Voting" onClose={onClose}>
-      <h2 className="mb-2 pr-10 font-bold text-ink">Voting</h2>
+      <Heading>Voting</Heading>
       {body}
     </DetailsDialog>
   );

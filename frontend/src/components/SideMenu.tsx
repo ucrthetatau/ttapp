@@ -11,7 +11,7 @@ export type MenuItem = {
   Icon: ComponentType<{ className?: string }>;
 } & ({ to: string; onSelect?: never } | { onSelect: () => void; to?: never });
 
-// The panel that slides in from the left when the three-line button is pressed. A tap on the
+// The panel that slides in from the right when the three-line button is pressed. A tap on the
 // dark area, the X, Escape, or any link inside closes it. While closed it is "inert", so it
 // can't be tabbed to or read out by a screen reader. Every member has this menu: the links
 // are whatever their roles allow (maybe none), and the notifications switch and Sign out are at
@@ -56,11 +56,11 @@ export default function SideMenu({
       <nav
         aria-label="Menu"
         inert={!open}
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col rounded-r-3xl bg-surface transition-transform duration-200 ${
-          open ? "translate-x-0 shadow-xl" : "-translate-x-full"
+        className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col rounded-l-3xl bg-surface transition-transform duration-200 ${
+          open ? "translate-x-0 shadow-xl" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between rounded-tr-3xl bg-maroon-700 px-4 py-3 text-gold-300">
+        <div className="flex items-center justify-between rounded-tl-3xl bg-maroon-700 px-4 py-3 text-gold-300">
           <span className="font-bold">Menu</span>
           <button
             ref={closeButton}

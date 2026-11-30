@@ -1,136 +1,129 @@
 import type { MyDuesResponse, MyRequirementsResponse } from "@ttapp/shared";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { formatMoney } from "./format.ts";
+import { useSettled } from "../common/useSettled.ts";
+import RollNumber from "../components/RollNumber.tsx";
+import SectionTitle from "../components/SectionTitle.tsx";
+import { Skeleton } from "../components/Skeleton.tsx";
+import { formatMoney, formatNumber, gapText, lineCaption } from "./format.ts";
+import { MeterBar } from "./MeterBar.tsx";
 import { DuesDialog, RequirementsDialog } from "./StandingDialogs.tsx";
 import { useCard } from "./useCard.ts";
 import type { CardState } from "./useCard.ts";
-import { Skeleton } from "../components/Skeleton.tsx";
 
-// A small arrow in the corner: the only hint, with no words, that the number can be tapped.
-function Chevron() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="absolute top-3 right-3 text-ink/30"
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-// One raised button holding a big number, its label, and a small colored status line. It
-// opens the details pop-up. Spans, not divs, because a button may only hold inline content.
-function StatButton({
-  value,
-  tone,
+// One requirement: its name, the big percentage, where you stand against its line, and the
+// segmented bar (see MeterBar). It takes its own label and threshold, so a second requirement is
+// just a second block. The name sits above the number, so a long name never crowds the status
+// on the right. Spans, not divs, because a button may only hold inline content.
+function Meter({
   label,
-  status,
-  bar,
-  marker,
+  percent,
+  threshold,
+  onTrack,
   onOpen,
 }: {
-  value: string;
-  tone: "good" | "bad";
   label: string;
-  status: string;
-  /** 0 to 100: draws a gold progress bar under the status. */
-  bar?: number;
-  /** 0 to 100: a red tick on the bar, the percentage needed to be on track. */
-  marker?: number;
+  percent: number;
+  threshold: number;
+  onTrack: boolean;
   onOpen: () => void;
 }) {
-  const color = tone === "good" ? "text-green-300" : "text-red-300";
+  const shown = useSettled(percent, `meter:${label}`);
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${label}: ${value}, ${status}. Show details`}
-      className="relative flex min-w-0 flex-1 flex-col items-center justify-center rounded-2xl border border-line bg-surface px-3 py-4 text-center shadow-soft transition active:scale-[0.98] hover:border-gold-400"
+      aria-label={`${label}: ${formatNumber(percent)}%, ${threshold}% needed. ${lineCaption(percent, threshold)}. Show details`}
+      className="-mx-2 block w-[calc(100%+1rem)] rounded-2xl px-3 py-2 text-left transition-colors duration-150 hover:bg-gold-tint/50 active:bg-gold-tint"
     >
-      <Chevron />
-      {/* The title is a header inside the bubble (requirements will have two types later, so the
-          bubble has to say which one it shows). The side padding keeps it off the corner arrow. */}
-      <span className="mb-1 block px-4 text-sm leading-snug font-bold text-balance text-ink">
+      <span className="block text-[17px] leading-6 font-semibold text-ink">
         {label}
       </span>
-      <span className="block text-4xl leading-tight font-extrabold break-words text-gold-400 tabular-nums">
-        {value}
-      </span>
-      <span className={`block text-xs font-bold tracking-wide ${color}`}>
-        {status}
-      </span>
-      {bar !== undefined && (
-        // The track clips the gold fill; the red tick sits outside the clip so it can stand
-        // a little taller than the bar and stays visible on top of the fill.
-        <span className="relative mt-3 block h-1.5 w-full">
-          <span className="absolute inset-0 block overflow-hidden rounded-full bg-ink/20">
-            <span
-              className="block h-full rounded-full bg-gold-400"
-              style={{ width: `${bar}%` }}
-            />
-          </span>
-          {marker !== undefined && (
-            <span
-              aria-hidden="true"
-              className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-red-400"
-              style={{ left: `${marker}%` }}
-            />
-          )}
+      <span className="mt-1.5 flex items-end justify-between gap-3">
+        <span className="text-[52px] leading-[0.9] font-bold tracking-[-0.03em] text-ink tabular-nums">
+          <RollNumber value={shown} text={String(Math.round(shown))} />%
         </span>
-      )}
+        <span className="text-right">
+          <span className="block text-[17px] leading-6 font-bold text-ink">
+            {threshold}% line
+          </span>
+          <span
+            className={`block text-base leading-6 font-medium ${onTrack ? "text-ok" : "text-bad"}`}
+          >
+            {gapText(percent, threshold)}
+          </span>
+        </span>
+      </span>
+      <span className="mt-[18px] block">
+        <MeterBar shown={shown} threshold={threshold} />
+      </span>
     </button>
   );
 }
 
-// What a half shows while loading, when it fails, or when the member isn't on that sheet. The
-// last two still open the pop-up, which says the same thing in full and links to the sheet.
-function MessageButton({
+// Dues as one row: a round icon, the label with whether it is settled, and the amount.
+function DuesRow({ owed, onOpen }: { owed: number; onOpen: () => void }) {
+  const paid = owed <= 0;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Dues: ${formatMoney(owed)}, ${paid ? "paid up" : "owed"}. Show details`}
+      className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3.5 rounded-2xl px-3 py-2 text-left transition-colors duration-150 hover:bg-gold-tint/50 active:bg-gold-tint"
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-tint text-gold-400"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 3v18M16.5 7.5C15.7 6.5 14 6 12 6c-2.5 0-4 1.2-4 3s1.5 2.6 4 3 4 1.2 4 3-1.5 3-4 3c-2 0-3.8-.6-4.7-1.8" />
+        </svg>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg leading-tight font-bold text-ink">
+          Dues
+        </span>
+        <span
+          className={`block text-[15px] font-medium ${paid ? "text-ok" : "text-bad"}`}
+        >
+          {paid ? "Paid up" : "Owed"}
+        </span>
+      </span>
+      <span className="text-lg font-bold text-ink tabular-nums">
+        {formatMoney(owed)}
+      </span>
+    </button>
+  );
+}
+
+// What a half shows when it fails or when the member isn't on that sheet. It still opens the
+// pop-up, which says the same thing in full and links to the sheet.
+function MessageRow({
   children,
   bad,
   onOpen,
 }: {
   children: ReactNode;
   bad?: boolean;
-  onOpen?: () => void;
+  onOpen: () => void;
 }) {
-  const classes =
-    "relative flex min-w-0 flex-1 items-center justify-center rounded-2xl border border-line bg-surface px-3 py-4 text-center text-sm";
-  const tone = bad ? "text-red-300" : "text-ink/60";
-  if (!onOpen) {
-    return <div className={`${classes} ${tone}`}>{children}</div>;
-  }
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`${classes} ${tone} shadow-soft transition active:scale-[0.98] hover:shadow-md`}
+      className={`w-full rounded-2xl bg-gold-tint px-4 py-3.5 text-left text-sm transition duration-150 hover:brightness-110 active:brightness-125 ${bad ? "text-bad" : "text-ink/80"}`}
     >
-      <Chevron />
-      <span className="block">{children}</span>
+      {children}
     </button>
-  );
-}
-
-// A tile-sized placeholder while the sheet is read: same box as the real tile.
-function TileSkeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading"
-      className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 py-4"
-    >
-      <Skeleton className="h-7 w-20" />
-      <Skeleton className="h-3 w-14" />
-    </div>
   );
 }
 
@@ -141,33 +134,31 @@ function Dues({
   state: CardState<MyDuesResponse>;
   onOpen: () => void;
 }) {
-  if (state.status === "loading") return <TileSkeleton />;
+  if (state.status === "loading") {
+    return (
+      <div role="status" aria-label="Loading dues">
+        {/* The same height as the real row (60px), so nothing jumps when it loads. */}
+        <Skeleton className="h-[60px] w-full rounded-2xl" />
+      </div>
+    );
+  }
   if (state.status === "error") {
     return (
-      <MessageButton bad onOpen={onOpen}>
+      <MessageRow bad onOpen={onOpen}>
         Dues: {state.message}
-      </MessageButton>
+      </MessageRow>
     );
   }
   const data = state.data;
   if (!data.configured) return null;
   if (!data.found) {
     return (
-      <MessageButton onOpen={onOpen}>
+      <MessageRow onOpen={onOpen}>
         You aren’t on the dues sheet. If you should be, ask an officer.
-      </MessageButton>
+      </MessageRow>
     );
   }
-  const owed = data.stillToPay;
-  return (
-    <StatButton
-      value={formatMoney(owed)}
-      tone={owed > 0 ? "bad" : "good"}
-      label="Dues"
-      status={owed > 0 ? "OWED" : "PAID UP"}
-      onOpen={onOpen}
-    />
-  );
+  return <DuesRow owed={data.stillToPay} onOpen={onOpen} />;
 }
 
 function Requirements({
@@ -177,31 +168,44 @@ function Requirements({
   state: CardState<MyRequirementsResponse>;
   onOpen: () => void;
 }) {
-  if (state.status === "loading") return <TileSkeleton />;
+  if (state.status === "loading") {
+    return (
+      <div
+        role="status"
+        aria-label="Loading requirements"
+        className="-mx-2 px-3 py-2"
+      >
+        {/* Same boxes as the real block (name 24, number row 50, bar 12), so nothing jumps. */}
+        <Skeleton className="h-6 w-1/4" />
+        <Skeleton className="mt-1.5 h-[50px] w-full" />
+        <Skeleton className="mt-[18px] h-3 w-full rounded-full" />
+      </div>
+    );
+  }
   if (state.status === "error") {
     return (
-      <MessageButton bad onOpen={onOpen}>
+      <MessageRow bad onOpen={onOpen}>
         Requirements: {state.message}
-      </MessageButton>
+      </MessageRow>
     );
   }
   const data = state.data;
   if (!data.configured) return null;
   if (!data.found) {
     return (
-      <MessageButton onOpen={onOpen}>
+      <MessageRow onOpen={onOpen}>
         You aren’t on the requirements sheet. If you should be, ask an officer.
-      </MessageButton>
+      </MessageRow>
     );
   }
+  // Today the sheet gives one requirement. With more, this becomes one Meter per requirement,
+  // each with its own label and threshold.
   return (
-    <StatButton
-      value={`${data.percent}%`}
-      tone={data.onTrack ? "good" : "bad"}
+    <Meter
       label="Voting"
-      status={data.onTrack ? "ON TRACK" : `BELOW ${data.threshold}%`}
-      bar={Math.max(0, Math.min(100, data.percent))}
-      marker={Math.max(0, Math.min(100, data.threshold))}
+      percent={Math.max(0, Math.min(100, data.percent))}
+      threshold={Math.max(0, Math.min(100, data.threshold))}
+      onTrack={data.onTrack}
       onOpen={onOpen}
     />
   );
@@ -210,10 +214,10 @@ function Requirements({
 const notSetUp = (state: CardState<{ configured: boolean }>) =>
   state.status === "loaded" && !state.data.configured;
 
-// "My standing": one tile holding two raised buttons, dues owed and the percentage of
-// requirements met. Each opens its own details pop-up. A half that isn't set up is left out
-// (the other one fills the tile), and the whole tile hides until officers have chosen at least
-// one sheet.
+// "Requirements and dues": a section title, then one card with the requirement meter(s) on top
+// and the dues row under them. Each opens its own details pop-up. A half that isn't set up is
+// left out (the other one fills the card), and the whole section hides until officers have
+// chosen at least one sheet.
 export default function StandingCard() {
   const requirements = useCard<MyRequirementsResponse>(
     "/api/dashboard/me/requirements",
@@ -227,16 +231,24 @@ export default function StandingCard() {
 
   return (
     <>
-      <section
-        aria-label="My standing"
-        className="flex items-stretch gap-3 rounded-3xl bg-black/20 p-2.5"
-      >
-        {showDues && <Dues state={dues.state} onOpen={() => setOpen("dues")} />}
+      <SectionTitle>Requirements and dues</SectionTitle>
+      <section aria-label="Requirements and dues" className="panel">
         {showRequirements && (
-          <Requirements
-            state={requirements.state}
-            onOpen={() => setOpen("requirements")}
-          />
+          <div className="space-y-6">
+            <Requirements
+              state={requirements.state}
+              onOpen={() => setOpen("requirements")}
+            />
+          </div>
+        )}
+        {showDues && (
+          <div
+            className={
+              showRequirements ? "mt-5 border-t border-ink/10 pt-3" : undefined
+            }
+          >
+            <Dues state={dues.state} onOpen={() => setOpen("dues")} />
+          </div>
         )}
       </section>
       <DuesDialog

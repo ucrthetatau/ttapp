@@ -1,53 +1,29 @@
-import { useAuth } from "../auth/auth.ts";
 import EventsCard from "../dashboard/EventsCard.tsx";
 import PostsCard from "../dashboard/PostsCard.tsx";
 import StandingCard from "../dashboard/StandingCard.tsx";
 import { useNow } from "../common/useNow.ts";
 
-// The first name to greet: the part of their name before the first space, or their email
-// before the @ if Google never sent a name.
-function firstName(name: string | null, email: string): string {
-  const source = name?.trim() || email.split("@")[0];
-  return source.split(/\s+/)[0];
-}
-
-// Morning until noon, afternoon until 6, evening after. Uses the phone's own clock.
-function greetingFor(now: Date): string {
-  const hour = now.getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 // The dashboard: what a member needs at a glance. Each card loads on its own and shows its
 // own error, so one failing (Google being down, say) never blanks the page.
 export default function HomePage() {
-  const auth = useAuth();
   const now = useNow();
-  const name =
-    auth.status === "signedIn" ? firstName(auth.me.name, auth.me.email) : null;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 pt-3">
-      {/* Quiet on purpose: a small date, then a medium greeting with only the name in bold,
-          so it welcomes without competing with the numbers below. */}
-      <header className="flex min-h-11 flex-col justify-center pl-14">
-        <p className="text-xs font-bold tracking-widest text-gold-400 uppercase">
+    <main className="mx-auto max-w-2xl pt-3">
+      {/* A big bold title with the date under it, level with the floating menu button (fixed in
+          the top-right corner, 44px tall), so the right side is kept clear of it. No greeting:
+          the first thing after the title is the member's standing. */}
+      <header className="pr-14 pl-1">
+        <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
+          Today
+        </h1>
+        <p className="mt-2 text-[17px] text-ink/70">
           {now.toLocaleDateString(undefined, {
             weekday: "long",
-            month: "short",
+            month: "long",
             day: "numeric",
           })}
         </p>
-        <h1 className="mt-0.5 text-2xl leading-tight font-extrabold text-ink">
-          {name ? (
-            <>
-              {greetingFor(now)}, <span className="text-gold-400">{name}</span>
-            </>
-          ) : (
-            "Theta Tau Hub"
-          )}
-        </h1>
       </header>
       <StandingCard />
       <EventsCard />
