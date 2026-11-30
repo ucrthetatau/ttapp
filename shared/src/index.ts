@@ -89,6 +89,31 @@ export type DriveLinksResponse = {
   links: DriveLink[];
 };
 
+/** How many items Featured holds at once. Adding to a full Featured is refused until one is removed. */
+export const FEATURED_MAX = 5;
+
+/** One card in the Featured row on Home. */
+export type FeaturedItem = {
+  id: string;
+  kind: "link" | "image";
+  title: string; // empty for a picture added without one
+  url: string | null; // links only; always starts with https://
+  site: string | null; // links only: the address's host, e.g. "docs.google.com"
+  imagePath: string | null; // where to load the picture from (same site), or null for none
+  createdAt: string; // ISO timestamp
+  canEdit: boolean; // true only for whoever added it
+  canDelete: boolean; // whoever added it, and officers and admins
+};
+
+/**
+ * Response from GET /api/featured: in the order added (oldest first, like a queue). nextAddAt is when this member may add another
+ * item (ISO timestamp), or null when they may add now; officers and admins are always null.
+ */
+export type FeaturedResponse = {
+  items: FeaturedItem[];
+  nextAddAt: string | null;
+};
+
 /**
  * Response from GET and PUT /api/votes/headcount: how many members the president said are
  * present. null when it was never set or has expired (90 minutes without activity).

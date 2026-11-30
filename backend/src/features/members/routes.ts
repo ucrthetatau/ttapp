@@ -27,6 +27,7 @@ import {
 import {
   memberRoles,
   members,
+  featuredItems,
   posts,
   pushSubscriptions,
   roles,
@@ -424,7 +425,12 @@ async function hasHistory(
     .from(voteResponses)
     .where(eq(voteResponses.memberId, memberId))
     .limit(1);
-  return Boolean(post || rsvp || vote);
+  const [featured] = await tx
+    .select({ id: featuredItems.id })
+    .from(featuredItems)
+    .where(eq(featuredItems.createdBy, memberId))
+    .limit(1);
+  return Boolean(post || rsvp || vote || featured);
 }
 
 // POST /api/members/:id/erase: clears a REMOVED member's personal data for good. Their

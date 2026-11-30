@@ -2,12 +2,13 @@
 // through Supabase Realtime. The message carries no data, only the signal; each page then asks
 // the backend as usual, so every permission check stays in our own backend.
 //
-// Five topics, so a page only hears what concerns it (names are in shared/src/doorbell.ts):
+// Six topics, so a page only hears what concerns it (names are in shared/src/doorbell.ts):
 //   feed   someone posted, or edited or deleted a post.
 //   votes  a vote opened, closed or was deleted, or the headcount or someone's right to vote
 //          changed.
 //   member-list  the Members page: any change to the member list.
 //   links  a link was added or removed.
+//   featured  an item on the Featured row was added, edited or removed.
 //   members  a role was granted or revoked, or a member was removed or erased. Every open app
 //          listens, so it can re-read who it is signed in as.
 //
@@ -16,6 +17,7 @@
 // which is what happens on a machine without the Supabase keys.
 import { DOORBELL } from "@ttapp/shared";
 import type {
+  FeaturedEvent,
   FeedEvent,
   LinksEvent,
   MemberListEvent,
@@ -57,3 +59,5 @@ export const ringLinks = (event: LinksEvent) =>
   ring(DOORBELL.links.topic, event);
 export const ringMemberList = (event: MemberListEvent) =>
   ring(DOORBELL.memberList.topic, event);
+export const ringFeatured = (event: FeaturedEvent) =>
+  ring(DOORBELL.featured.topic, event);

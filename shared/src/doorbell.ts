@@ -46,8 +46,14 @@ export const DOORBELL = {
     topic: "links",
     events: ["links-changed"], // a link was added or removed
   },
+  /** The Featured row on Home. */
+  featured: {
+    topic: "featured",
+    events: ["featured-changed"], // an item was added, edited or removed
+  },
 } as const;
 
+export type FeaturedEvent = (typeof DOORBELL.featured.events)[number];
 export type FeedEvent = (typeof DOORBELL.feed.events)[number];
 export type VotesEvent = (typeof DOORBELL.votes.events)[number];
 export type LinksEvent = (typeof DOORBELL.links.events)[number];

@@ -113,6 +113,20 @@
       "when": 1795559318267,
       "tag": "0015_handy_bastion",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796065598716,
+      "tag": "0016_dazzling_speed",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796067830804,
+      "tag": "0017_mighty_warhawk",
+      "breakpoints": true
     }
   ]
 }

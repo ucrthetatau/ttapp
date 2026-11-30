@@ -1,3 +1,4 @@
+import FeaturedSection from "../featured/FeaturedSection.tsx";
 import EventsCard from "../dashboard/EventsCard.tsx";
 import PostsCard from "../dashboard/PostsCard.tsx";
 import StandingCard from "../dashboard/StandingCard.tsx";
@@ -12,7 +13,7 @@ export default function HomePage() {
     <main className="mx-auto max-w-2xl pt-3">
       {/* A big bold title with the date under it, level with the floating menu button (fixed in
           the top-right corner, 44px tall), so the right side is kept clear of it. No greeting:
-          the first thing after the title is the member's standing. */}
+          the first thing after the title is what the chapter is featuring, then the member's standing. */}
       <header className="pr-14 pl-1">
         <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
           Today
@@ -25,6 +26,7 @@ export default function HomePage() {
           })}
         </p>
       </header>
+      <FeaturedSection />
       <StandingCard />
       <EventsCard />
       <PostsCard />

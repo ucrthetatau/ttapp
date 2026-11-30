@@ -1,0 +1,2 @@
+ALTER TABLE "featured_items" DROP CONSTRAINT "featured_items_title_length";--> statement-breakpoint
+ALTER TABLE "featured_items" ADD CONSTRAINT "featured_items_title_length" CHECK (length(trim("featured_items"."title")) <= 80 and ("featured_items"."kind" = 'image' or length(trim("featured_items"."title")) >= 1));

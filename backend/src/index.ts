@@ -5,6 +5,7 @@ import { assertVotePrivacy } from "./common/permissions.ts";
 import { authRouter } from "./features/auth/routes.ts";
 import { dashboardRouter } from "./features/dashboard/routes.ts";
 import { driveLinksRouter } from "./features/drive-links/routes.ts";
+import { featuredRouter } from "./features/featured/routes.ts";
 import { jobsRouter } from "./features/jobs/routes.ts";
 import { membersRouter } from "./features/members/routes.ts";
 import { postsRouter } from "./features/posts/routes.ts";
@@ -14,8 +15,12 @@ import { votesRouter } from "./features/votes/routes.ts";
 assertVotePrivacy();
 
 const app = express();
-app.use(express.json());
 app.use(cookieParser());
+// Featured takes pictures (as base64 text), which are bigger than the default 100 KB limit, so
+// it gets its own larger limit. It must come before the general parser below, which would turn
+// those requests away; a body already read is skipped by the next parser.
+app.use("/api/featured", express.json({ limit: "1200kb" }), featuredRouter);
+app.use(express.json());
 
 // Each feature folder in src/features/ exports a router that gets mounted here.
 app.use("/api/health", healthRouter);
