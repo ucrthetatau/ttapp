@@ -1,50 +1,47 @@
-import type { GymPassResponse } from "@ttapp/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { getGymPass } from "./api.ts";
+import { useCallback, useEffect, useState } from "react";
+import type { GymPassState } from "./gymPassStore.ts";
+import {
+  getGymPassCache,
+  refreshGymPass,
+  subscribeGymPass,
+} from "./gymPassStore.ts";
 
-export type GymPassState =
-  { status: "loading" } | { status: "offline" } | GymPassResponse;
+export type { GymPassState };
 
 // How often the barcode itself changes (see docs/gym-features-design.md's spike), so asking
 // more often than this would only get back the same number.
 export const GYM_PASS_REFRESH_MS = 12_000;
 
-/** Loads the pass while `open` is true, and again every 12s until it's closed. `tick` bumps
- *  each time a fetch starts, so the countdown bar under the barcode can restart in step with
- *  it (see GymPassScreen.tsx). */
+/** Reads the shared gym-pass cache (see gymPassStore.ts, prefetched from Home), and while
+ *  `open` is true, forces a fresh fetch every 12s. `tick` bumps each time a fetch starts, so
+ *  the countdown bar under the barcode can restart in step with it (see GymPassScreen.tsx). */
 export function useGymPass(open: boolean): {
   state: GymPassState;
   tick: number;
   refresh: () => void;
 } {
-  const [state, setState] = useState<GymPassState>({ status: "loading" });
+  const [state, setState] = useState<GymPassState>(getGymPassCache());
   const [tick, setTick] = useState(0);
-  const version = useRef(0);
-  const refresh = useCallback(() => {
-    version.current += 1;
-    setTick((t) => t + 1);
-    void load();
-  }, []);
 
-  async function load() {
-    const mine = version.current;
-    const result = await getGymPass();
-    if (mine !== version.current) return; // a newer request already landed
-    setState(result ?? { status: "offline" });
-  }
+  useEffect(() => subscribeGymPass(setState), []);
+
+  const refresh = useCallback(() => {
+    setTick((t) => t + 1);
+    refreshGymPass();
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    setState({ status: "loading" });
-    version.current += 1;
+    // Bumping tick here (not just on the interval) restarts the countdown bar the moment
+    // the screen opens, instead of it picking up mid-countdown from a stale prefetch.
+    // eslint-disable-next-line react/set-state-in-effect
     setTick((t) => t + 1);
-    void load();
+    refreshGymPass();
     const timer = setInterval(() => {
       setTick((t) => t + 1);
-      void load();
+      refreshGymPass();
     }, GYM_PASS_REFRESH_MS);
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   return { state, tick, refresh };
