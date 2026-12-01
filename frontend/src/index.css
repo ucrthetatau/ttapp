@@ -32,6 +32,9 @@
      text: the paler pair above is the one that reads as text. */
   --color-ok-bright: oklch(0.8 0.19 150);
   --color-bad-bright: oklch(0.7 0.2 25);
+  /* A study room block that is taken: a deep red, much quieter than the bright green beside it,
+     so the free rooms are what the eye finds. Solid shapes only, never text. */
+  --color-taken: oklch(0.42 0.13 25);
 
   /* The intro screen: the colored logo is revealed from the bottom up. "both" keeps the
      empty starting state until the animation begins. */

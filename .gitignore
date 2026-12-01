@@ -15,3 +15,6 @@ Thumbs.db
 
 # personal notes (not part of the team repo)
 learning-plan-sys.md
+
+# Local Claude Code files (skills, settings): not part of the app
+.claude/

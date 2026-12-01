@@ -5,10 +5,10 @@ import type { AuthState } from "./auth/auth.ts";
 import Layout from "./components/Layout.tsx";
 import HomePage from "./pages/HomePage.tsx";
 import { VOTING_ONLY } from "./features.ts";
-import LinksPage from "./pages/LinksPage.tsx";
 import DashboardSetupPage from "./pages/DashboardSetupPage.tsx";
 import MembersPage from "./pages/MembersPage.tsx";
 import PostsPage from "./pages/PostsPage.tsx";
+import ProductivityPage from "./pages/ProductivityPage.tsx";
 import SignInPage from "./pages/SignInPage.tsx";
 import VotesPage from "./pages/VotesPage.tsx";
 
@@ -56,12 +56,22 @@ export default function App() {
             <Route path="/" element={<Navigate to="/votes" replace />} />
             <Route path="/posts" element={<Navigate to="/votes" replace />} />
             <Route path="/links" element={<Navigate to="/votes" replace />} />
+            <Route
+              path="/productivity"
+              element={<Navigate to="/votes" replace />}
+            />
           </>
         ) : (
           <>
             <Route path="/" element={<HomePage />} />
             <Route path="/posts" element={<PostsPage />} />
-            <Route path="/links" element={<LinksPage />} />
+            {/* Links is hidden for now: no tab, and its old address leads to Productivity.
+                To bring it back, point this route at <LinksPage /> again and add a tab. */}
+            <Route
+              path="/links"
+              element={<Navigate to="/productivity" replace />}
+            />
+            <Route path="/productivity" element={<ProductivityPage />} />
           </>
         )}
         <Route path="/votes" element={<VotesPage />} />
