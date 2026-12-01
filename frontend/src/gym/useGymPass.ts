@@ -13,7 +13,7 @@ export type { GymPassState };
 export const GYM_PASS_REFRESH_MS = 12_000;
 
 /** Reads the shared gym-pass cache (see gymPassStore.ts, prefetched from Home), and while
- *  `open` is true, forces a fresh fetch every 12s. `tick` bumps each time a fetch starts, so
+ *  `open` is true, forces a fresh fetch every 12s, but only while the app is visible. `tick` bumps each time a fetch starts, so
  *  the countdown bar under the barcode can restart in step with it (see GymPassScreen.tsx). */
 export function useGymPass(open: boolean): {
   state: GymPassState;
@@ -32,16 +32,42 @@ export function useGymPass(open: boolean): {
 
   useEffect(() => {
     if (!open) return;
-    // Bumping tick here (not just on the interval) restarts the countdown bar the moment
-    // the screen opens, instead of it picking up mid-countdown from a stale prefetch.
-    // eslint-disable-next-line react/set-state-in-effect
-    setTick((t) => t + 1);
-    refreshGymPass();
-    const timer = setInterval(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+
+    // Every fetch is a request to the SRC system on the member's own account, so we only make
+    // them while the app is actually on screen. Leaving the app (switching apps, locking the
+    // phone, another browser tab) stops the timer; coming back fetches once right away and
+    // starts it again. Bumping tick restarts the countdown bar in step with each fetch.
+    function start() {
+      if (timer !== undefined) return;
       setTick((t) => t + 1);
       refreshGymPass();
-    }, GYM_PASS_REFRESH_MS);
-    return () => clearInterval(timer);
+      timer = setInterval(() => {
+        // A saved sign-in that failed (wrong password, SRC asking for Duo) or none saved yet
+        // will not fix itself, and every retry is another login attempt on the member's SRC
+        // account, which is what gets accounts locked. So stop retrying on a timer; the member
+        // saves a new sign-in or taps the card, and refresh() asks again.
+        const { status } = getGymPassCache();
+        if (status === "failed" || status === "not_connected") return;
+        setTick((t) => t + 1);
+        refreshGymPass();
+      }, GYM_PASS_REFRESH_MS);
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = undefined;
+    }
+    function onVisibility() {
+      if (document.hidden) stop();
+      else start();
+    }
+
+    if (!document.hidden) start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      stop();
+    };
   }, [open]);
 
   return { state, tick, refresh };
