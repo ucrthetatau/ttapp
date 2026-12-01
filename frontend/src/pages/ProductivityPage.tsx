@@ -5,6 +5,8 @@ import { useNow } from "../common/useNow.ts";
 import { RefreshIcon } from "../components/icons.tsx";
 import SectionTitle from "../components/SectionTitle.tsx";
 import { ago, nextDays } from "../study/days.ts";
+import HandoffDialog from "../study/HandoffDialog.tsx";
+import type { Pick } from "../study/handoff.ts";
 import StudyGrid, { StudyGridSkeleton } from "../study/StudyGrid.tsx";
 import { useStudyRooms } from "../study/useStudyRooms.ts";
 
@@ -35,6 +37,8 @@ export default function ProductivityPage() {
   // If the phone was left open past midnight the picked day may have dropped off the strip.
   const date = days.find((day) => day.date === picked)?.date ?? days[0]!.date;
   const { state, refreshing, refresh } = useStudyRooms(library, date);
+  // The free block just tapped, for the pop-up that carries on to the library's site.
+  const [pick, setPick] = useState<Pick | null>(null);
 
   function chooseLibrary(next: StudyLibrary) {
     setLibrary(next);
@@ -153,8 +157,11 @@ export default function ProductivityPage() {
             </a>
           </p>
         )}
-        {state.status === "loaded" && <StudyGrid rooms={state.data.rooms} />}
+        {state.status === "loaded" && (
+          <StudyGrid rooms={state.data.rooms} onPick={setPick} />
+        )}
       </div>
+      <HandoffDialog pick={pick} date={date} onClose={() => setPick(null)} />
     </main>
   );
 }
