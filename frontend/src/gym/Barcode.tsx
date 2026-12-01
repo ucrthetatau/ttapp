@@ -19,7 +19,7 @@ export default function Barcode({ value }: { value: string }) {
   }, [value]);
 
   return (
-    <div className="w-full rounded-2xl bg-white p-6">
+    <div className="w-full rounded-2xl bg-white p-3">
       <svg ref={svg} className="w-full" />
     </div>
   );
