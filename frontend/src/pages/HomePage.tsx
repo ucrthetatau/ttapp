@@ -6,6 +6,7 @@ import PostsCard from "../dashboard/PostsCard.tsx";
 import StandingCard from "../dashboard/StandingCard.tsx";
 import { useNow } from "../common/useNow.ts";
 import { WeightIcon } from "../components/icons.tsx";
+import GymPassCard from "../gym/GymPassCard.tsx";
 import GymPassScreen from "../gym/GymPassScreen.tsx";
 import { prefetchGymPass } from "../gym/gymPassStore.ts";
 import { isPotentialNewMember } from "../members/access.ts";
@@ -35,7 +36,7 @@ export default function HomePage() {
           the top-right corner, 44px tall) and the gym pass button beside it, so the right side
           is kept clear of both. No greeting: the first thing after the title is what the
           chapter is featuring, then the member's standing. */}
-      <header className="pr-[6.5rem] pl-1">
+      <header className={limited ? "pr-14 pl-1" : "pr-[6.5rem] pl-1"}>
         <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
           Today
         </h1>
@@ -47,17 +48,22 @@ export default function HomePage() {
           })}
         </p>
       </header>
-      <button
-        type="button"
-        onClick={() => setPassOpen(true)}
-        aria-label="Open SRC pass"
-        // Beside the floating menu button (top-3 right-4, 44px): the gym pass lives on Home
-        // only (see docs/gym-features-design.md), so it is not in Layout with the menu button.
-        className="glass fixed top-3 right-[4.25rem] z-20 flex h-11 w-11 items-center justify-center rounded-full text-gold-400 transition-transform duration-150 active:scale-[0.97]"
-      >
-        <WeightIcon className="h-8 w-8" />
-      </button>
+      {!limited && (
+        <button
+          type="button"
+          onClick={() => setPassOpen(true)}
+          aria-label="Open SRC pass"
+          // Beside the floating menu button (top-3 right-4, 44px): the gym pass lives on Home
+          // only (see docs/gym-features-design.md), so it is not in Layout with the menu button.
+          className="glass fixed top-3 right-[4.25rem] z-20 flex h-11 w-11 items-center justify-center rounded-full text-gold-400 transition-transform duration-150 active:scale-[0.97]"
+        >
+          <WeightIcon className="h-8 w-8" />
+        </button>
+      )}
       <GymPassScreen open={passOpen} onClose={() => setPassOpen(false)} />
+      {limited && (
+        <GymPassCard screenOpen={passOpen} onOpen={() => setPassOpen(true)} />
+      )}
       {!limited && <FeaturedSection />}
       {!limited && <StandingCard />}
       <EventsCard />
