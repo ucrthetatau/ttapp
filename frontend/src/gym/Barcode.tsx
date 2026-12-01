@@ -12,14 +12,14 @@ export default function Barcode({ value }: { value: string }) {
       format: "CODE128",
       displayValue: false,
       margin: 0,
-      height: 90,
+      height: 130,
       background: "#ffffff",
       lineColor: "#000000",
     });
   }, [value]);
 
   return (
-    <div className="rounded-2xl bg-white p-4">
+    <div className="rounded-2xl bg-white p-5">
       <svg ref={svg} className="w-full" />
     </div>
   );

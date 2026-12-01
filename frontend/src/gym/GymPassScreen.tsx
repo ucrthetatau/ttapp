@@ -4,6 +4,7 @@ import { CloseIcon } from "../components/icons.tsx";
 import { useDialogClose } from "../components/useDialogClose.ts";
 import { connectGym, disconnectGym } from "./api.ts";
 import Barcode from "./Barcode.tsx";
+import BusyStatus from "./BusyStatus.tsx";
 import { GYM_PASS_REFRESH_MS, useGymPass } from "./useGymPass.ts";
 
 // The official app, as a fallback: the design doc's end state for anyone this doesn't work
@@ -174,8 +175,12 @@ function PassBody({ open }: { open: boolean }) {
     <>
       <Barcode value={state.barcode} />
       <TimerBar resetKey={tick} />
-      <OfficialAppLink />
-      <SignOutButton onSignedOut={refresh} />
+      {/* Extra room above the buttons: keeps them clearly away from the barcode so a
+          scanner at the door reads only the bars, not a button's edge or label. */}
+      <div className="mt-4 flex w-full flex-col gap-3">
+        <OfficialAppLink />
+        <SignOutButton onSignedOut={refresh} />
+      </div>
     </>
   );
 }
@@ -219,12 +224,13 @@ export default function GymPassScreen({
         >
           <CloseIcon className="h-5 w-5" />
         </button>
-        <h1 className="text-[28px] font-bold tracking-[-0.02em] text-ink">
-          SRC pass
-        </h1>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <h1 className="text-[28px] font-bold tracking-[-0.02em] text-ink">
+            SRC pass
+          </h1>
+          <BusyStatus open={open} />
+        </div>
         <PassBody open={open} />
-        {/* The busy status (Weights/Cardio and the rest) joins here once its feed is
-            verified -- see docs/gym-features-design.md. */}
       </div>
     </dialog>
   );
