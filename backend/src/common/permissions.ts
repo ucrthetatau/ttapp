@@ -8,6 +8,7 @@ export type Action =
   | "featured.view"
   | "featured.add" // limited to one new item a week unless featured.unlimited
   | "featured.manageOwn" // edit and remove your own items
+  | "studyRooms.view"
   | "posts.create"
   | "posts.edit" // your own posts
   | "posts.delete" // your own posts
@@ -32,6 +33,7 @@ const memberActions: Action[] = [
   "featured.view",
   "featured.add",
   "featured.manageOwn",
+  "studyRooms.view",
   "posts.create",
   "posts.edit",
   "posts.delete",
