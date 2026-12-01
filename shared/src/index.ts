@@ -4,6 +4,7 @@
 import type { VoteKind } from "./voteKinds.ts";
 export * from "./dashboard.ts";
 export * from "./doorbell.ts";
+export * from "./gym.ts";
 export * from "./push.ts";
 export * from "./studyRooms.ts";
 export * from "./voteKinds.ts";

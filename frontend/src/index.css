@@ -186,6 +186,29 @@ html {
   }
 }
 
+/* The thin bar under the gym barcode (GymPassScreen.tsx): counts down to the next fetch by
+   shrinking from full width to nothing. Reduced motion jumps straight to empty instead, since
+   the bar is a timer, not decoration -- staying full the whole time would be misleading. */
+@keyframes gym-timer-shrink {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+@layer components {
+  .gym-timer-fill {
+    animation: gym-timer-shrink linear forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gym-timer-fill {
+      animation: none;
+      width: 0%;
+    }
+  }
+}
+
 /* The check mark on your answer pops in, and a number that changed by itself glows for a moment.
    Both are small on purpose: they say "that worked" and "that just changed", nothing more. */
 @keyframes pop-in {
