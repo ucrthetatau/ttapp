@@ -1,4 +1,4 @@
-// Types for the study room grid (the Productivity page). The backend reads UCR's LibCal and
+// Types for the study room grid (the Library page). The backend reads UCR's LibCal and
 // sends the app this simpler shape, so the app never talks to LibCal itself.
 
 /** The two libraries that have group study rooms. */

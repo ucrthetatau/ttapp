@@ -17,7 +17,7 @@ const tabs: Tab[] = [
   { to: "/", label: "Dashboard", Icon: HomeIcon, end: true },
   { to: "/posts", label: "Announcements", Icon: PostsIcon },
   { to: "/votes", label: "Votes", Icon: VotesIcon },
-  { to: "/productivity", label: "Productivity", Icon: BookIcon },
+  { to: "/library", label: "Library", Icon: BookIcon },
 ];
 
 // In voting-only mode (features.ts) just the Votes tab is shown.
