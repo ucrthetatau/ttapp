@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { ComponentType } from "react";
 import { NavLink, useLocation } from "react-router";
 import { VOTING_ONLY } from "../features.ts";
-import { HomeIcon, LinkIcon, PostsIcon, VotesIcon } from "./icons.tsx";
+import { BookIcon, HomeIcon, PostsIcon, VotesIcon } from "./icons.tsx";
 
 type Tab = {
   to: string;
@@ -17,7 +17,7 @@ const tabs: Tab[] = [
   { to: "/", label: "Dashboard", Icon: HomeIcon, end: true },
   { to: "/posts", label: "Announcements", Icon: PostsIcon },
   { to: "/votes", label: "Votes", Icon: VotesIcon },
-  { to: "/links", label: "Links", Icon: LinkIcon },
+  { to: "/productivity", label: "Productivity", Icon: BookIcon },
 ];
 
 // In voting-only mode (features.ts) just the Votes tab is shown.
