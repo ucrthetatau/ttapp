@@ -170,3 +170,11 @@ export function BarcodeIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+export function WeightIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3 6v12M5 6v12M19 6v12M21 6v12M5 12h14" />
+    </Icon>
+  );
+}
