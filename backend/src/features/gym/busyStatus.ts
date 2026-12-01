@@ -116,7 +116,10 @@ function build(feed: FeedLocation[]): GymBusyStatusResponse {
 
   // Every tracked room's count has gone untouched for a day or more: most likely a holiday
   // or break closure the regular weekly schedule (srcHours.ts) doesn't know about.
-  if (mostRecentUpdate > 0 && Date.now() - mostRecentUpdate > HOLIDAY_STALE_MS) {
+  if (
+    mostRecentUpdate > 0 &&
+    Date.now() - mostRecentUpdate > HOLIDAY_STALE_MS
+  ) {
     return closedResponse();
   }
 
