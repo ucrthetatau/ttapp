@@ -4,31 +4,13 @@ import type { UIEvent } from "react";
 import SectionTitle from "../components/SectionTitle.tsx";
 import { Skeleton } from "../components/Skeleton.tsx";
 import { clock, hourLabel, toMinutes } from "./days.ts";
+import type { Pick } from "./handoff.ts";
 
 // One block is this wide; the room names stay in place on the left while the blocks scroll.
 const CELL = 30; // px
 const GAP = 2; // px, between two blocks inside an hour
 const HOUR_GAP = 8; // px, between one hour and the next
 const LABEL = 96; // px
-
-// Spoken instead of the colored blocks: "Free 8:00 AM to 9:30 AM, 10:00 AM to 11:00 AM".
-function freeSummary(room: StudyRoom): string {
-  const ranges: string[] = [];
-  let from: number | null = null;
-  let last = 0;
-  for (const slot of room.slots) {
-    const start = toMinutes(slot.start);
-    if (slot.free && from !== null && start === last + 30) {
-      last = start;
-    } else {
-      if (from !== null) ranges.push(`${clock(from)} to ${clock(last + 30)}`);
-      from = slot.free ? start : null;
-      last = start;
-    }
-  }
-  if (from !== null) ranges.push(`${clock(from)} to ${clock(last + 30)}`);
-  return ranges.length > 0 ? `Free ${ranges.join(", ")}` : "No free time";
-}
 
 // The rooms for one day: a card per floor (its name above the card, like the sections on Home),
 // a row per room and a block per half hour, green when the room is free and dark red when it is
@@ -37,8 +19,15 @@ function freeSummary(room: StudyRoom): string {
 //
 // The hours sit in a bar that stays under the top of the screen while the page scrolls, so you
 // always know which time a block is. The cards scroll sideways, each on its own, so the bar and
-// every card are kept at the same sideways position by hand (see syncScroll).
-export default function StudyGrid({ rooms }: { rooms: StudyRoom[] }) {
+// every card are kept at the same sideways position by hand (see syncScroll). Tapping a free
+// block hands that room and time to onPick.
+export default function StudyGrid({
+  rooms,
+  onPick,
+}: {
+  rooms: StudyRoom[];
+  onPick: (pick: Pick) => void;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const hours = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -190,18 +179,35 @@ export default function StudyGrid({ rooms }: { rooms: StudyRoom[] }) {
                               {room.seats} seats
                             </span>
                           )}
-                          <span className="sr-only">
-                            {room.name}. {freeSummary(room)}
-                          </span>
                         </div>
-                        <div className="flex" aria-hidden="true">
-                          {times.map((time, index) => (
-                            <div
-                              key={time}
-                              className={`h-8 shrink-0 rounded-[7px] ${free.get(time) ? "bg-ok-bright" : "bg-taken"}`}
-                              style={{ width: CELL, marginLeft: lefts[index] }}
-                            />
-                          ))}
+                        <div className="flex">
+                          {times.map((time, index) => {
+                            const style = {
+                              width: CELL,
+                              marginLeft: lefts[index],
+                            };
+                            // A taken block (or one the library doesn't offer) does nothing.
+                            if (!free.get(time)) {
+                              return (
+                                <div
+                                  key={time}
+                                  aria-hidden="true"
+                                  className="h-8 shrink-0 rounded-[7px] bg-taken"
+                                  style={style}
+                                />
+                              );
+                            }
+                            return (
+                              <button
+                                key={time}
+                                type="button"
+                                onClick={() => onPick({ room, start: time })}
+                                aria-label={`${room.name}, ${clock(toMinutes(time))}, available`}
+                                className="h-8 shrink-0 rounded-[7px] bg-ok-bright transition duration-100 hover:brightness-110 active:scale-90"
+                                style={style}
+                              />
+                            );
+                          })}
                         </div>
                       </div>
                     );
