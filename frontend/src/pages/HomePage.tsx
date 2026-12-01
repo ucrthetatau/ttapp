@@ -4,7 +4,7 @@ import EventsCard from "../dashboard/EventsCard.tsx";
 import PostsCard from "../dashboard/PostsCard.tsx";
 import StandingCard from "../dashboard/StandingCard.tsx";
 import { useNow } from "../common/useNow.ts";
-import { BarcodeIcon } from "../components/icons.tsx";
+import { WeightIcon } from "../components/icons.tsx";
 import GymPassScreen from "../gym/GymPassScreen.tsx";
 import { prefetchGymPass } from "../gym/gymPassStore.ts";
 
@@ -47,7 +47,7 @@ export default function HomePage() {
         // only (see docs/gym-features-design.md), so it is not in Layout with the menu button.
         className="glass fixed top-3 right-[4.25rem] z-20 flex h-11 w-11 items-center justify-center rounded-full text-gold-400 transition-transform duration-150 active:scale-[0.97]"
       >
-        <BarcodeIcon className="h-5 w-5" />
+        <WeightIcon className="h-8 w-8" />
       </button>
       <GymPassScreen open={passOpen} onClose={() => setPassOpen(false)} />
       <FeaturedSection />
