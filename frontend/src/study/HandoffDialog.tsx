@@ -60,11 +60,10 @@ export default function HandoffDialog({
             rel="noopener noreferrer"
             className="btn-main mt-5 block text-center text-[17px]"
           >
-            Continue on LibCal
+            Reserve on LibCal
           </a>
           <p className="mt-3 text-center text-sm text-ink/70">
-            Opens on the library's site with {starts} already picked: choose an
-            end time, tap Submit Times, and sign in with your UCR account.
+            Pick an end time, Submit Times, sign in with UCR.
           </p>
         </>
       )}
