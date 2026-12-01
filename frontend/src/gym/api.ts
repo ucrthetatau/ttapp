@@ -1,4 +1,4 @@
-import type { GymPassResponse } from "@ttapp/shared";
+import type { GymBusyStatusResponse, GymPassResponse } from "@ttapp/shared";
 import { readError } from "../common/readError.ts";
 
 /** GET /api/gym/pass. Null on a network error (shown as "can't reach the server"). */
@@ -40,5 +40,16 @@ export async function disconnectGym(): Promise<ConnectResult> {
     return { ok: false, message: await readError(res) };
   } catch {
     return { ok: false, message: "Can't reach the server." };
+  }
+}
+
+/** GET /api/gym/busy. Null on a network error (shown as "can't reach the server"). */
+export async function getGymBusyStatus(): Promise<GymBusyStatusResponse | null> {
+  try {
+    const res = await fetch("/api/gym/busy");
+    if (!res.ok) return null;
+    return (await res.json()) as GymBusyStatusResponse;
+  } catch {
+    return null;
   }
 }
