@@ -1,0 +1,19 @@
+// Types for the SRC gym pass (full-screen screen opened from Home). The backend signs in to
+// UCR's SRC system on the member's behalf and hands back a barcode number to draw, or tells
+// the app to fall back to a link out to the official UCRSRC app.
+
+/** Response from GET /api/gym/pass. */
+export type GymPassResponse =
+  // A barcode number to draw, rotates every time this is asked.
+  | { status: "ready"; barcode: string }
+  // No SRC username/password saved yet for this member.
+  | { status: "not_connected" }
+  // Saved credentials didn't work (wrong password, Duo required, account locked, SRC system
+  // changed). The pass screen falls back to a link out to the official app.
+  | { status: "failed"; reason: string };
+
+/** Body for POST /api/gym/connect: save (or replace) this member's SRC username/password. */
+export type GymConnectRequest = {
+  username: string;
+  password: string;
+};

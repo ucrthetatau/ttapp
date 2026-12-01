@@ -434,3 +434,20 @@ export const featuredItems = pgTable(
     index("featured_items_by_member").on(t.createdBy, t.createdAt),
   ],
 ).enableRLS();
+
+// A member's SRC (gym) sign-in, so the gym pass screen can fetch their barcode without asking
+// them to sign in every time. The password is encrypted (see common/crypto.ts) before it ever
+// reaches this table; the server decrypts it only to replay the sign-in. One row per member:
+// saving again replaces the old username/password.
+export const gymCredentials = pgTable("gym_credentials", {
+  memberId: uuid("member_id")
+    .primaryKey()
+    .references(() => members.id, { onDelete: "cascade" }),
+  username: text("username").notNull(),
+  encryptedPassword: text("encrypted_password").notNull(),
+  // Set when the last sign-in attempt failed (wrong password, Duo required, SRC changed), so
+  // the pass screen can fall back to the link out without retrying every request.
+  lastFailureAt: timestamp("last_failure_at", { withTimezone: true }),
+  lastFailureReason: text("last_failure_reason"),
+  createdAt: createdAt(),
+}).enableRLS();
