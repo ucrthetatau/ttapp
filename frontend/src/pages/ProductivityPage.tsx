@@ -20,9 +20,9 @@ const SAVED_LIBRARY = "studyLibrary";
 function savedLibrary(): StudyLibrary {
   try {
     const saved = localStorage.getItem(SAVED_LIBRARY);
-    return STUDY_LIBRARIES.find((library) => library === saved) ?? "rivera";
+    return STUDY_LIBRARIES.find((library) => library === saved) ?? "orbach";
   } catch {
-    return "rivera";
+    return "orbach";
   }
 }
 

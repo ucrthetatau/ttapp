@@ -2,7 +2,7 @@
 // sends the app this simpler shape, so the app never talks to LibCal itself.
 
 /** The two libraries that have group study rooms. */
-export const STUDY_LIBRARIES = ["rivera", "orbach"] as const;
+export const STUDY_LIBRARIES = ["orbach", "rivera"] as const;
 export type StudyLibrary = (typeof STUDY_LIBRARIES)[number];
 
 /** One 30-minute block of one room. `start` is the library's local time, "07:30" to "23:30". */
