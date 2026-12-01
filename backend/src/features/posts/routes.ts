@@ -57,83 +57,88 @@ async function readSeen(postIds: string[]) {
   return result;
 }
 
-postsRouter.get("/", requireLogin, async (req, res) => {
-  const { member, roles } = req.auth!;
+postsRouter.get(
+  "/",
+  requireLogin,
+  requirePermission("posts.view"),
+  async (req, res) => {
+    const { member, roles } = req.auth!;
 
-  let before: Date | undefined;
-  if (req.query.before !== undefined) {
-    const parsed = z.iso.datetime().safeParse(req.query.before);
-    if (!parsed.success) {
-      res.status(400).json({ error: "before must be an ISO time" });
-      return;
+    let before: Date | undefined;
+    if (req.query.before !== undefined) {
+      const parsed = z.iso.datetime().safeParse(req.query.before);
+      if (!parsed.success) {
+        res.status(400).json({ error: "before must be an ISO time" });
+        return;
+      }
+      before = new Date(parsed.data);
     }
-    before = new Date(parsed.data);
-  }
 
-  // Ask for one extra row. If it comes back, older posts exist; it is never sent to the client.
-  const rows = await db
-    .select({
-      id: posts.id,
-      title: posts.title,
-      body: posts.body,
-      createdAt: posts.createdAt,
-      editedAt: posts.editedAt,
-      hasRsvp: posts.hasRsvp,
-      authorId: posts.authorId,
-      authorEmail: members.email,
-      authorName: members.name,
-      authorPicture: members.pictureUrl,
-      yesCount: sql<number>`(select count(*) from ${rsvps} where ${rsvps.postId} = ${posts.id} and ${rsvps.answer})::int`,
-      noCount: sql<number>`(select count(*) from ${rsvps} where ${rsvps.postId} = ${posts.id} and not ${rsvps.answer})::int`,
-      myAnswer: sql<
-        boolean | null
-      >`(select ${rsvps.answer} from ${rsvps} where ${rsvps.postId} = ${posts.id} and ${rsvps.memberId} = ${member.id})`,
-    })
-    .from(posts)
-    .innerJoin(members, eq(posts.authorId, members.id))
-    .where(
-      and(
-        isNull(posts.deletedAt),
-        before ? lt(posts.createdAt, before) : undefined,
-      ),
-    )
-    .orderBy(desc(posts.createdAt), desc(posts.id))
-    .limit(PAGE_SIZE + 1);
+    // Ask for one extra row. If it comes back, older posts exist; it is never sent to the client.
+    const rows = await db
+      .select({
+        id: posts.id,
+        title: posts.title,
+        body: posts.body,
+        createdAt: posts.createdAt,
+        editedAt: posts.editedAt,
+        hasRsvp: posts.hasRsvp,
+        authorId: posts.authorId,
+        authorEmail: members.email,
+        authorName: members.name,
+        authorPicture: members.pictureUrl,
+        yesCount: sql<number>`(select count(*) from ${rsvps} where ${rsvps.postId} = ${posts.id} and ${rsvps.answer})::int`,
+        noCount: sql<number>`(select count(*) from ${rsvps} where ${rsvps.postId} = ${posts.id} and not ${rsvps.answer})::int`,
+        myAnswer: sql<
+          boolean | null
+        >`(select ${rsvps.answer} from ${rsvps} where ${rsvps.postId} = ${posts.id} and ${rsvps.memberId} = ${member.id})`,
+      })
+      .from(posts)
+      .innerJoin(members, eq(posts.authorId, members.id))
+      .where(
+        and(
+          isNull(posts.deletedAt),
+          before ? lt(posts.createdAt, before) : undefined,
+        ),
+      )
+      .orderBy(desc(posts.createdAt), desc(posts.id))
+      .limit(PAGE_SIZE + 1);
 
-  const canDeleteAny = can(roles, "posts.deleteAny");
-  const canDeleteOwn = can(roles, "posts.delete");
-  const canEditOwn = can(roles, "posts.edit");
+    const canDeleteAny = can(roles, "posts.deleteAny");
+    const canDeleteOwn = can(roles, "posts.delete");
+    const canEditOwn = can(roles, "posts.edit");
 
-  const pageRows = rows.slice(0, PAGE_SIZE);
-  const seen = await readSeen(pageRows.map((row) => row.id));
+    const pageRows = rows.slice(0, PAGE_SIZE);
+    const seen = await readSeen(pageRows.map((row) => row.id));
 
-  const page: Post[] = pageRows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    body: row.body,
-    createdAt: row.createdAt.toISOString(),
-    editedAt: row.editedAt?.toISOString() ?? null,
-    hasRsvp: row.hasRsvp,
-    authorName: isErased(row.authorEmail)
-      ? "Former member"
-      : (row.authorName ?? row.authorEmail),
-    // An erased member's photo is already cleared, but never send one for "Former member".
-    authorPicture: isErased(row.authorEmail) ? null : row.authorPicture,
-    yesCount: row.yesCount,
-    noCount: row.noCount,
-    myAnswer: row.myAnswer,
-    seenCount: seen.get(row.id)?.count ?? 0,
-    seenBy: seen.get(row.id)?.recent ?? [],
-    canEdit: canEditOwn && row.authorId === member.id,
-    canDelete: canDeleteAny || (canDeleteOwn && row.authorId === member.id),
-  }));
+    const page: Post[] = pageRows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      createdAt: row.createdAt.toISOString(),
+      editedAt: row.editedAt?.toISOString() ?? null,
+      hasRsvp: row.hasRsvp,
+      authorName: isErased(row.authorEmail)
+        ? "Former member"
+        : (row.authorName ?? row.authorEmail),
+      // An erased member's photo is already cleared, but never send one for "Former member".
+      authorPicture: isErased(row.authorEmail) ? null : row.authorPicture,
+      yesCount: row.yesCount,
+      noCount: row.noCount,
+      myAnswer: row.myAnswer,
+      seenCount: seen.get(row.id)?.count ?? 0,
+      seenBy: seen.get(row.id)?.recent ?? [],
+      canEdit: canEditOwn && row.authorId === member.id,
+      canDelete: canDeleteAny || (canDeleteOwn && row.authorId === member.id),
+    }));
 
-  const response: PostsResponse = {
-    posts: page,
-    hasMore: rows.length > PAGE_SIZE,
-  };
-  res.json(response);
-});
+    const response: PostsResponse = {
+      posts: page,
+      hasMore: rows.length > PAGE_SIZE,
+    };
+    res.json(response);
+  },
+);
 
 // Text is trimmed first, so a title of only spaces counts as empty. The limits match the
 // database rules, which are the last line of defence if these checks are bypassed.
@@ -186,46 +191,51 @@ postsRouter.post(
 // (posts.delete); officers and admins can delete anyone's (posts.deleteAny).
 // This is a soft delete: deleted_at is set and the row stays, so RSVPs and history survive.
 // There is no requirePermission here because the answer depends on whose post it is.
-postsRouter.delete("/:id", requireLogin, async (req, res) => {
-  const { member, roles } = req.auth!;
+postsRouter.delete(
+  "/:id",
+  requireLogin,
+  requirePermission("posts.view"),
+  async (req, res) => {
+    const { member, roles } = req.auth!;
 
-  const id = z.uuid().safeParse(req.params.id);
-  if (!id.success) {
-    res.status(404).json({ error: "Announcement not found" });
-    return;
-  }
+    const id = z.uuid().safeParse(req.params.id);
+    if (!id.success) {
+      res.status(404).json({ error: "Announcement not found" });
+      return;
+    }
 
-  const [post] = await db
-    .select({ authorId: posts.authorId })
-    .from(posts)
-    .where(and(eq(posts.id, id.data), isNull(posts.deletedAt)));
-  if (!post) {
-    res.status(404).json({ error: "Announcement not found" });
-    return;
-  }
+    const [post] = await db
+      .select({ authorId: posts.authorId })
+      .from(posts)
+      .where(and(eq(posts.id, id.data), isNull(posts.deletedAt)));
+    if (!post) {
+      res.status(404).json({ error: "Announcement not found" });
+      return;
+    }
 
-  const allowed =
-    can(roles, "posts.deleteAny") ||
-    (can(roles, "posts.delete") && post.authorId === member.id);
-  if (!allowed) {
-    res.status(403).json({ error: "Not allowed" });
-    return;
-  }
+    const allowed =
+      can(roles, "posts.deleteAny") ||
+      (can(roles, "posts.delete") && post.authorId === member.id);
+    if (!allowed) {
+      res.status(403).json({ error: "Not allowed" });
+      return;
+    }
 
-  // Only touch the row if it is still not deleted, so two people deleting at the same
-  // moment can't both succeed: the second one finds nothing to update.
-  const deleted = await db
-    .update(posts)
-    .set({ deletedAt: new Date() })
-    .where(and(eq(posts.id, id.data), isNull(posts.deletedAt)))
-    .returning({ id: posts.id });
-  if (deleted.length === 0) {
-    res.status(404).json({ error: "Announcement not found" });
-    return;
-  }
-  res.status(204).end();
-  void ringFeed("post-changed");
-});
+    // Only touch the row if it is still not deleted, so two people deleting at the same
+    // moment can't both succeed: the second one finds nothing to update.
+    const deleted = await db
+      .update(posts)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(posts.id, id.data), isNull(posts.deletedAt)))
+      .returning({ id: posts.id });
+    if (deleted.length === 0) {
+      res.status(404).json({ error: "Announcement not found" });
+      return;
+    }
+    res.status(204).end();
+    void ringFeed("post-changed");
+  },
+);
 
 // Finds a post that is still in the feed. A malformed id, an unknown id and a deleted post
 // all come back as undefined, because to a member they are all "no such post".
@@ -286,22 +296,27 @@ postsRouter.put(
 );
 
 // DELETE /api/posts/:id/rsvp: takes back your answer. Fine to call when you have none.
-postsRouter.delete("/:id/rsvp", requireLogin, async (req, res) => {
-  const post = await findLivePost(req.params.id);
-  if (!post) {
-    res.status(404).json({ error: "Announcement not found" });
-    return;
-  }
-  const removed = await db
-    .delete(rsvps)
-    .where(
-      and(eq(rsvps.postId, post.id), eq(rsvps.memberId, req.auth!.member.id)),
-    )
-    .returning({ id: rsvps.id });
-  res.status(204).end();
-  // Ring only if an answer was really taken back: with none to remove, nothing changed.
-  if (removed.length > 0) void ringFeed("rsvp-changed");
-});
+postsRouter.delete(
+  "/:id/rsvp",
+  requireLogin,
+  requirePermission("posts.rsvp"),
+  async (req, res) => {
+    const post = await findLivePost(req.params.id);
+    if (!post) {
+      res.status(404).json({ error: "Announcement not found" });
+      return;
+    }
+    const removed = await db
+      .delete(rsvps)
+      .where(
+        and(eq(rsvps.postId, post.id), eq(rsvps.memberId, req.auth!.member.id)),
+      )
+      .returning({ id: rsvps.id });
+    res.status(204).end();
+    // Ring only if an answer was really taken back: with none to remove, nothing changed.
+    if (removed.length > 0) void ringFeed("rsvp-changed");
+  },
+);
 
 // POST /api/posts/seen: the app reports announcements that were on this member's screen. The
 // member comes from the login, never from the request, so nobody can mark views for someone
@@ -314,6 +329,7 @@ const markSeenBody = z.object({
 postsRouter.post(
   "/seen",
   requireLogin,
+  requirePermission("posts.view"),
   validateBody(markSeenBody),
   async (req, res) => {
     const { member } = req.auth!;
@@ -347,63 +363,73 @@ postsRouter.post(
 
 // GET /api/posts/:id/views: the names behind the photo row, newest viewer first. Every member
 // can see it (like RSVPs). Removed and erased members are left out.
-postsRouter.get("/:id/views", requireLogin, async (req, res) => {
-  const post = await findLivePost(req.params.id);
-  if (!post) {
-    res.status(404).json({ error: "Announcement not found" });
-    return;
-  }
-  const rows = await db
-    .select({ name: members.name, email: members.email })
-    .from(postViews)
-    .innerJoin(members, eq(postViews.memberId, members.id))
-    .where(and(eq(postViews.postId, post.id), isNull(members.removedAt)))
-    .orderBy(desc(postViews.createdAt), desc(postViews.id));
-  const response: PostViewsResponse = {
-    names: rows
-      .filter((row) => !isErased(row.email))
-      .map((row) => row.name ?? row.email),
-  };
-  res.json(response);
-});
+postsRouter.get(
+  "/:id/views",
+  requireLogin,
+  requirePermission("posts.view"),
+  async (req, res) => {
+    const post = await findLivePost(req.params.id);
+    if (!post) {
+      res.status(404).json({ error: "Announcement not found" });
+      return;
+    }
+    const rows = await db
+      .select({ name: members.name, email: members.email })
+      .from(postViews)
+      .innerJoin(members, eq(postViews.memberId, members.id))
+      .where(and(eq(postViews.postId, post.id), isNull(members.removedAt)))
+      .orderBy(desc(postViews.createdAt), desc(postViews.id));
+    const response: PostViewsResponse = {
+      names: rows
+        .filter((row) => !isErased(row.email))
+        .map((row) => row.name ?? row.email),
+    };
+    res.json(response);
+  },
+);
 
 // GET /api/posts/:id/rsvps: who answered yes and who answered no, names A to Z.
 // Every member can see this (unlike vote answers, RSVPs are public by design).
 // People who were removed since still count, and erased members show as "Former member".
-postsRouter.get("/:id/rsvps", requireLogin, async (req, res) => {
-  const post = await findLivePost(req.params.id);
-  if (!post) {
-    res.status(404).json({ error: "Announcement not found" });
-    return;
-  }
+postsRouter.get(
+  "/:id/rsvps",
+  requireLogin,
+  requirePermission("posts.view"),
+  async (req, res) => {
+    const post = await findLivePost(req.params.id);
+    if (!post) {
+      res.status(404).json({ error: "Announcement not found" });
+      return;
+    }
 
-  const rows = await db
-    .select({
-      answer: rsvps.answer,
-      name: members.name,
-      email: members.email,
-    })
-    .from(rsvps)
-    .innerJoin(members, eq(rsvps.memberId, members.id))
-    .where(eq(rsvps.postId, post.id));
+    const rows = await db
+      .select({
+        answer: rsvps.answer,
+        name: members.name,
+        email: members.email,
+      })
+      .from(rsvps)
+      .innerJoin(members, eq(rsvps.memberId, members.id))
+      .where(eq(rsvps.postId, post.id));
 
-  // Sorted here, after the "Former member" label is chosen, so the order matches what is shown.
-  const byName = (a: string, b: string) =>
-    a.localeCompare(b, undefined, { sensitivity: "base" });
-  const namesFor = (answer: boolean) =>
-    rows
-      .filter((row) => row.answer === answer)
-      .map((row) =>
-        isErased(row.email) ? "Former member" : (row.name ?? row.email),
-      )
-      .sort(byName);
+    // Sorted here, after the "Former member" label is chosen, so the order matches what is shown.
+    const byName = (a: string, b: string) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" });
+    const namesFor = (answer: boolean) =>
+      rows
+        .filter((row) => row.answer === answer)
+        .map((row) =>
+          isErased(row.email) ? "Former member" : (row.name ?? row.email),
+        )
+        .sort(byName);
 
-  const response: PostRsvpsResponse = {
-    yes: namesFor(true),
-    no: namesFor(false),
-  };
-  res.json(response);
-});
+    const response: PostRsvpsResponse = {
+      yes: namesFor(true),
+      no: namesFor(false),
+    };
+    res.json(response);
+  },
+);
 
 // Editing changes the title and the words only. Whether the post asks for RSVPs can't change
 // afterwards, because turning it off would strand the answers already given. A post that has a

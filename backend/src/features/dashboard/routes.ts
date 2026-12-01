@@ -1,4 +1,5 @@
 import type {
+  CalendarAudience,
   DashboardEvent,
   DashboardEventsResponse,
   DashboardSource,
@@ -12,7 +13,7 @@ import type {
   SheetTabsResponse,
   TestReminderResponse,
 } from "@ttapp/shared";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Router } from "express";
 import type { Response } from "express";
 import { z } from "zod";
@@ -23,6 +24,7 @@ import {
   duesReminderSends,
   members,
 } from "../../common/db/schema.ts";
+import { notPotentialNewMember } from "../../common/pnm.ts";
 import { requirePermission } from "../../common/permissions.ts";
 import { pushPublicKey, pushToMember } from "../../common/push.ts";
 import { validateBody } from "../../common/validate.ts";
@@ -83,6 +85,7 @@ function toSource(row: SourceRow): DashboardSource {
     threshold: row.threshold,
     columns: row.columns,
     tabGid: row.tabGid,
+    audience: row.audience as CalendarAudience,
   };
 }
 
@@ -104,24 +107,33 @@ async function activeMembers(): Promise<ActiveMember[]> {
   return db
     .select({ email: members.email, name: members.name })
     .from(members)
-    .where(isNull(members.removedAt));
+    .where(and(isNull(members.removedAt), notPotentialNewMember));
 }
 
 // ---------------------------------------------------------------------------------------
 // What members see
 // ---------------------------------------------------------------------------------------
 
-// GET /api/dashboard/events: the next three events across all the chapter's calendars.
+// GET /api/dashboard/events: the next three events across the calendars meant for whoever is
+// asking: a Potential New Member gets the calendars marked for them (or everyone), a brother
+// the ones marked for brothers (or everyone). The filter is here, not in the app, so a
+// Potential New Member can never be sent a brother calendar.
 // A calendar that can't be read is listed in "failed"; the others still show.
 dashboardRouter.get(
   "/events",
   requireLogin,
-  requirePermission("dashboard.view"),
-  async (_req, res) => {
+  requirePermission("events.view"),
+  async (req, res) => {
+    const audience = req.auth!.roles.includes("pnm") ? "pnm" : "brothers";
     const calendars = await db
       .select()
       .from(dashboardSources)
-      .where(eq(dashboardSources.kind, "calendar"));
+      .where(
+        and(
+          eq(dashboardSources.kind, "calendar"),
+          inArray(dashboardSources.audience, [audience, "everyone"]),
+        ),
+      );
 
     const results = await Promise.allSettled(
       calendars.map((calendar) =>
@@ -530,7 +542,10 @@ dashboardRouter.patch(
   },
 );
 
+const audienceField = z.enum(["brothers", "pnm", "everyone"]);
+
 const calendarBody = z.object({
+  audience: audienceField.default("brothers"),
   label: z.string().trim().min(1, "Enter a label").max(40),
   calendarId: z
     .string()
@@ -547,7 +562,9 @@ dashboardRouter.post(
   ...manage,
   validateBody(calendarBody),
   async (req, res) => {
-    const { label, calendarId } = req.body as z.infer<typeof calendarBody>;
+    const { label, calendarId, audience } = req.body as z.infer<
+      typeof calendarBody
+    >;
 
     const [{ total }] = await db
       .select({ total: sql<number>`count(*)::int` })
@@ -577,7 +594,7 @@ dashboardRouter.post(
       const read = await checkCalendar(calendarId);
       const [row] = await db
         .insert(dashboardSources)
-        .values({ kind: "calendar", label, googleId: calendarId })
+        .values({ kind: "calendar", label, googleId: calendarId, audience })
         .returning();
       clearGoogleCache();
       const body: SaveSourceResponse = {
@@ -601,6 +618,39 @@ dashboardRouter.post(
     } catch (error) {
       answerGoogleError(res, error);
     }
+  },
+);
+
+const audienceBody = z.object({ audience: audienceField });
+
+// PATCH /api/dashboard/sources/:id/audience: who a calendar's events are shown to. Calendars
+// only: the sheets are always for brothers.
+dashboardRouter.patch(
+  "/sources/:id/audience",
+  ...manage,
+  validateBody(audienceBody),
+  async (req, res) => {
+    const id = z.uuid().safeParse(req.params.id);
+    if (!id.success) {
+      res.status(404).json({ error: "Source not found" });
+      return;
+    }
+    const { audience } = req.body as z.infer<typeof audienceBody>;
+    const updated = await db
+      .update(dashboardSources)
+      .set({ audience })
+      .where(
+        and(
+          eq(dashboardSources.id, id.data),
+          eq(dashboardSources.kind, "calendar"),
+        ),
+      )
+      .returning({ id: dashboardSources.id });
+    if (updated.length === 0) {
+      res.status(404).json({ error: "Calendar not found" });
+      return;
+    }
+    res.status(204).end();
   },
 );
 

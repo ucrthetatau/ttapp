@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { ComponentType } from "react";
 import { NavLink, useLocation } from "react-router";
+import { useAuth } from "../auth/auth.ts";
 import { VOTING_ONLY } from "../features.ts";
+import { isPotentialNewMember } from "../members/access.ts";
 import { BookIcon, HomeIcon, PostsIcon, VotesIcon } from "./icons.tsx";
 
 type Tab = {
@@ -21,9 +23,12 @@ const tabs: Tab[] = [
 ];
 
 // In voting-only mode (features.ts) just the Votes tab is shown.
-const visibleTabs = VOTING_ONLY
+const brotherTabs = VOTING_ONLY
   ? tabs.filter((tab) => tab.to === "/votes")
   : tabs;
+
+// A Potential New Member has two screens: a limited Home and the Library.
+const pnmTabs = tabs.filter(({ to }) => to === "/" || to === "/library");
 
 // The same layout for the real tabs and for the copy inside the lens, so they line up exactly.
 const CELL =
@@ -44,6 +49,11 @@ const TRAVEL =
 // iPhone Safari, so this magnifies only what the lens itself holds.
 export default function TabBar() {
   const { pathname } = useLocation();
+  const auth = useAuth();
+  const visibleTabs =
+    auth.status === "signedIn" && isPotentialNewMember(auth.me.roles)
+      ? pnmTabs
+      : brotherTabs;
   const active = visibleTabs.findIndex(({ to, end }) =>
     end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`),
   );

@@ -3,8 +3,9 @@
 // officer approves is made the same way as the list that is used. The send never trusts a list
 // from the browser: it asks again here.
 import type { ReminderPerson } from "@ttapp/shared";
-import { eq, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../../common/db/client.ts";
+import { notPotentialNewMember } from "../../common/pnm.ts";
 import {
   dashboardSources,
   members,
@@ -57,7 +58,7 @@ export async function duesAudience(): Promise<Audience | null> {
   const everyone = await db
     .select({ id: members.id, email: members.email, name: members.name })
     .from(members)
-    .where(isNull(members.removedAt));
+    .where(and(isNull(members.removedAt), notPotentialNewMember));
   const withDevice = new Set(
     (
       await db

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../auth/auth.ts";
 import FeaturedSection from "../featured/FeaturedSection.tsx";
 import EventsCard from "../dashboard/EventsCard.tsx";
 import PostsCard from "../dashboard/PostsCard.tsx";
@@ -7,11 +8,18 @@ import { useNow } from "../common/useNow.ts";
 import { WeightIcon } from "../components/icons.tsx";
 import GymPassScreen from "../gym/GymPassScreen.tsx";
 import { prefetchGymPass } from "../gym/gymPassStore.ts";
+import { isPotentialNewMember } from "../members/access.ts";
 
 // The dashboard: what a member needs at a glance. Each card loads on its own and shows its
 // own error, so one failing (Google being down, say) never blanks the page.
+// A Potential New Member sees a limited version: just the events calendar made for them and the
+// gym pass button. The cards left out are not rendered at all, so the page never asks the
+// backend for anything it would refuse.
 export default function HomePage() {
   const now = useNow();
+  const auth = useAuth();
+  const limited =
+    auth.status === "signedIn" && isPotentialNewMember(auth.me.roles);
   const [passOpen, setPassOpen] = useState(false);
 
   // Starts signing in to the SRC system the moment Home loads, not when the barcode button
@@ -50,10 +58,10 @@ export default function HomePage() {
         <WeightIcon className="h-8 w-8" />
       </button>
       <GymPassScreen open={passOpen} onClose={() => setPassOpen(false)} />
-      <FeaturedSection />
-      <StandingCard />
+      {!limited && <FeaturedSection />}
+      {!limited && <StandingCard />}
       <EventsCard />
-      <PostsCard />
+      {!limited && <PostsCard />}
     </main>
   );
 }

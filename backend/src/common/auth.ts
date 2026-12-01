@@ -25,15 +25,19 @@ declare global {
   }
 }
 
-// Every active member is a "member". Officer, president and admin come from member_roles.
+// Every active brother is a "member". Officer, president and admin come from member_roles.
+// A Potential New Member is the exception: they hold only "pnm", never "member", so they get
+// none of a brother's actions. If one also somehow holds another role it is ignored until they
+// are initiated (the role routes refuse to grant one, so this is a second lock).
 async function loadRoles(memberId: string): Promise<Role[]> {
   const rows = await db
     .select({ name: roles.name })
     .from(memberRoles)
     .innerJoin(roles, eq(memberRoles.roleId, roles.id))
     .where(eq(memberRoles.memberId, memberId));
-  // The role names are the four seeded ones, so the cast is safe.
+  // The role names are the seeded ones, so the cast is safe.
   const granted = rows.map((row) => row.name as Role);
+  if (granted.includes("pnm")) return ["pnm"];
   return ["member", ...granted.filter((role) => role !== "member")];
 }
 

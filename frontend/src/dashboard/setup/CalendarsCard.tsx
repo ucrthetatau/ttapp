@@ -1,7 +1,13 @@
-import type { DashboardSource } from "@ttapp/shared";
+import type { CalendarAudience, DashboardSource } from "@ttapp/shared";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { addCalendar, removeSource } from "./api.ts";
+import { addCalendar, removeSource, setCalendarAudience } from "./api.ts";
+
+const AUDIENCES: { value: CalendarAudience; label: string }[] = [
+  { value: "brothers", label: "Brothers" },
+  { value: "pnm", label: "Potential New Members" },
+  { value: "everyone", label: "Everyone" },
+];
 
 // The Google Calendars the dashboard reads events from. Each needs a short label (shown next
 // to its events) and its Calendar ID. The backend reads one event first, so a calendar that
@@ -15,6 +21,7 @@ export default function CalendarsCard({
 }) {
   const [label, setLabel] = useState("");
   const [calendarId, setCalendarId] = useState("");
+  const [audience, setAudience] = useState<CalendarAudience>("brothers");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{
     kind: "ok" | "error";
@@ -25,7 +32,7 @@ export default function CalendarsCard({
     event.preventDefault();
     setBusy(true);
     setNote(null);
-    const result = await addCalendar(label, calendarId);
+    const result = await addCalendar(label, calendarId, audience);
     setBusy(false);
     if (!result.ok) {
       setNote({ kind: "error", text: result.message });
@@ -37,6 +44,19 @@ export default function CalendarsCard({
     });
     setLabel("");
     setCalendarId("");
+    onChanged();
+  }
+
+  async function handleAudience(
+    source: DashboardSource,
+    next: CalendarAudience,
+  ) {
+    const result = await setCalendarAudience(source.id, next);
+    if (!result.ok) {
+      setNote({ kind: "error", text: result.message });
+      return;
+    }
+    setNote(null);
     onChanged();
   }
 
@@ -66,7 +86,26 @@ export default function CalendarsCard({
               key={calendar.id}
               className="flex items-center justify-between gap-2 py-2"
             >
-              <span className="font-semibold text-ink">{calendar.label}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold text-ink">
+                {calendar.label}
+              </span>
+              <select
+                aria-label={`Who sees ${calendar.label}`}
+                value={calendar.audience}
+                onChange={(event) =>
+                  void handleAudience(
+                    calendar,
+                    event.target.value as CalendarAudience,
+                  )
+                }
+                className="field w-auto rounded-2xl border-transparent py-2 text-sm"
+              >
+                {AUDIENCES.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 onClick={() => void handleRemove(calendar)}
@@ -101,6 +140,24 @@ export default function CalendarsCard({
           disabled={busy}
           className="field rounded-2xl border-transparent disabled:opacity-60"
         />
+        <label className="block text-[13px] text-ink/70">
+          Who sees its events on Home
+          <select
+            aria-label="Who sees this calendar"
+            value={audience}
+            onChange={(event) =>
+              setAudience(event.target.value as CalendarAudience)
+            }
+            disabled={busy}
+            className="field mt-1 rounded-2xl border-transparent disabled:opacity-60"
+          >
+            {AUDIENCES.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
         <p className="text-[13px] text-ink/70">
           In Google Calendar: settings for that calendar, then Integrate
           calendar.

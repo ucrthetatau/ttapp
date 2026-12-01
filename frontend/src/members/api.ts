@@ -11,12 +11,15 @@ export type AddMemberResult =
   | { ok: false; message: string };
 
 // POST /api/members. The backend trims and lowercases the email, and checks it.
-export async function addMember(email: string): Promise<AddMemberResult> {
+export async function addMember(
+  email: string,
+  potentialNewMember = false,
+): Promise<AddMemberResult> {
   try {
     const res = await fetch("/api/members", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, potentialNewMember }),
     });
     if (!res.ok) return { ok: false, message: await readError(res) };
     const body = (await res.json()) as AddMemberResponse;
@@ -33,12 +36,13 @@ export type AddMembersBulkResult =
 // checks each email on its own and answers once per email, in the order sent.
 export async function addMembersBulk(
   emails: string[],
+  potentialNewMember = false,
 ): Promise<AddMembersBulkResult> {
   try {
     const res = await fetch("/api/members/bulk", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ emails }),
+      body: JSON.stringify({ emails, potentialNewMember }),
     });
     if (!res.ok) return { ok: false, message: await readError(res) };
     const body = (await res.json()) as BulkAddMembersResponse;
@@ -54,6 +58,17 @@ export type RemoveMemberResult = { ok: true } | { ok: false; message: string };
 export async function removeMember(id: string): Promise<RemoveMemberResult> {
   try {
     const res = await fetch(`/api/members/${id}`, { method: "DELETE" });
+    if (res.ok) return { ok: true };
+    return { ok: false, message: await readError(res) };
+  } catch {
+    return { ok: false, message: "Can't reach the server." };
+  }
+}
+
+// POST /api/members/:id/initiate: a Potential New Member becomes a brother.
+export async function initiateMember(id: string): Promise<RemoveMemberResult> {
+  try {
+    const res = await fetch(`/api/members/${id}/initiate`, { method: "POST" });
     if (res.ok) return { ok: true };
     return { ok: false, message: await readError(res) };
   } catch {

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { useAuth } from "./auth/auth.ts";
 import type { AuthState } from "./auth/auth.ts";
 import Layout from "./components/Layout.tsx";
+import { isPotentialNewMember } from "./members/access.ts";
 import HomePage from "./pages/HomePage.tsx";
 import { VOTING_ONLY } from "./features.ts";
 import DashboardSetupPage from "./pages/DashboardSetupPage.tsx";
@@ -27,6 +28,16 @@ function RequireSignIn({ children }: { children: ReactNode }) {
   const waiting = waitingScreen(auth);
   if (waiting) return waiting;
   if (auth.status === "signedOut") return <Navigate to="/sign-in" replace />;
+  return children;
+}
+
+// Screens only a brother may open. A Potential New Member who types the address (or follows an
+// old link) lands on Home instead. The backend refuses their requests as well.
+function BrotherOnly({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  if (auth.status === "signedIn" && isPotentialNewMember(auth.me.roles)) {
+    return <Navigate to="/" replace />;
+  }
   return children;
 }
 
@@ -65,7 +76,14 @@ export default function App() {
         ) : (
           <>
             <Route path="/" element={<HomePage />} />
-            <Route path="/posts" element={<PostsPage />} />
+            <Route
+              path="/posts"
+              element={
+                <BrotherOnly>
+                  <PostsPage />
+                </BrotherOnly>
+              }
+            />
             {/* Links is hidden for now: no tab, and its old address leads to Library.
                 To bring it back, point this route at <LinksPage /> again and add a tab. */}
             <Route path="/links" element={<Navigate to="/library" replace />} />
@@ -78,7 +96,14 @@ export default function App() {
             <Route path="/library" element={<LibraryPage />} />
           </>
         )}
-        <Route path="/votes" element={<VotesPage />} />
+        <Route
+          path="/votes"
+          element={
+            <BrotherOnly>
+              <VotesPage />
+            </BrotherOnly>
+          }
+        />
         <Route path="/admin/members" element={<MembersPage />} />
         <Route path="/admin/dashboard" element={<DashboardSetupPage />} />
       </Route>

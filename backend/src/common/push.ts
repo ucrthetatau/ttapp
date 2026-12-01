@@ -15,6 +15,7 @@ import { and, eq, isNull, ne } from "drizzle-orm";
 import webpush from "web-push";
 import { db } from "./db/client.ts";
 import { members, pushSubscriptions } from "./db/schema.ts";
+import { notPotentialNewMember } from "./pnm.ts";
 import { memberCanAnswerVotes } from "./voters.ts";
 
 // A push service that does not answer must not hold our server for long.
@@ -135,7 +136,7 @@ function snippet(text: string): string {
   return flat.length > 120 ? `${flat.slice(0, 119)}…` : flat;
 }
 
-/** A new post: tell every active member except the person who wrote it. */
+/** A new post: tell every active brother except the person who wrote it. */
 export async function pushNewPost(
   postId: string,
   authorId: string,
@@ -147,7 +148,13 @@ export async function pushNewPost(
       .select(targetColumns)
       .from(pushSubscriptions)
       .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
-      .where(and(isNull(members.removedAt), ne(members.id, authorId)));
+      .where(
+        and(
+          isNull(members.removedAt),
+          notPotentialNewMember, // they cannot read posts
+          ne(members.id, authorId),
+        ),
+      );
     await sendToTargets(
       targets,
       {

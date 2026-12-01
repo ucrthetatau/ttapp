@@ -15,7 +15,12 @@ export type DashboardSource = {
   columns: Record<string, string> | null;
   /** Sheets only: which tab of the file is read (the number in the link's gid=). */
   tabGid: number | null;
+  /** Calendars only: who sees its events on Home. Sheets are always for brothers. */
+  audience: CalendarAudience;
 };
+
+/** Who a dashboard calendar's events are shown to: brothers, Potential New Members, or both. */
+export type CalendarAudience = "brothers" | "pnm" | "everyone";
 
 /** One tab of a Google Sheets file, as the tab picker lists it. */
 export type SheetTab = {
