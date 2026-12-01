@@ -36,7 +36,11 @@ gymRouter.get(
     const result = await getGymPass(req.auth!.member.id);
     const response: GymPassResponse =
       result.status === "ready"
-        ? { status: "ready", barcode: result.barcode }
+        ? {
+            status: "ready",
+            barcode: result.barcode,
+            username: result.username,
+          }
         : result.status === "not_connected"
           ? { status: "not_connected" }
           : { status: "failed", reason: result.reason };

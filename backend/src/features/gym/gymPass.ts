@@ -14,7 +14,7 @@ const TOKEN_KEEP_MS = 5 * 60 * 1000;
 const tokens = new Map<string, { token: string; at: number }>();
 
 export type GymPassResult =
-  | { status: "ready"; barcode: string }
+  | { status: "ready"; barcode: string; username: string }
   | { status: "not_connected" }
   | { status: "failed"; reason: string };
 
@@ -60,7 +60,7 @@ export async function getGymPass(memberId: string): Promise<GymPassResult> {
       : await freshToken(memberId, row.username, password);
     try {
       const barcode = await fetchBarcode(token);
-      return { status: "ready", barcode };
+      return { status: "ready", barcode, username: row.username };
     } catch (error) {
       if (
         !(error instanceof SrcAuthError) ||
@@ -71,7 +71,11 @@ export async function getGymPass(memberId: string): Promise<GymPassResult> {
       // The cached token died early: sign in once more before giving up.
       tokens.delete(memberId);
       const retried = await freshToken(memberId, row.username, password);
-      return { status: "ready", barcode: await fetchBarcode(retried) };
+      return {
+        status: "ready",
+        barcode: await fetchBarcode(retried),
+        username: row.username,
+      };
     }
   } catch (error) {
     tokens.delete(memberId);

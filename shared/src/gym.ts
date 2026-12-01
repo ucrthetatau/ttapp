@@ -4,8 +4,9 @@
 
 /** Response from GET /api/gym/pass. */
 export type GymPassResponse =
-  // A barcode number to draw, rotates every time this is asked.
-  | { status: "ready"; barcode: string }
+  // A barcode number to draw, rotates every time this is asked. username is the member's own
+  // saved SRC sign-in name, shown small on the Home card.
+  | { status: "ready"; barcode: string; username: string }
   // No SRC username/password saved yet for this member.
   | { status: "not_connected" }
   // Saved credentials didn't work (wrong password, Duo required, account locked, SRC system
