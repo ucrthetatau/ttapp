@@ -79,7 +79,11 @@ membersRouter.get(
           id: member.id,
           email: member.email,
           name: member.name,
-          roles: member.removedAt ? granted : ["member", ...granted],
+          roles: member.removedAt
+            ? granted
+            : granted.includes("pnm")
+              ? ["pnm"] // not a brother yet: never "member"
+              : ["member", ...granted],
           removedAt: member.removedAt?.toISOString() ?? null,
           canVote: member.canVote,
           erased: isErased(member.email),
@@ -90,7 +94,11 @@ membersRouter.get(
   },
 );
 
-const addMemberBody = z.object({ email: emailField });
+const addMemberBody = z.object({
+  email: emailField,
+  // Add them as a Potential New Member (not yet initiated) instead of a brother.
+  potentialNewMember: z.boolean().optional(),
+});
 
 // POST /api/members: adds an email to the allowlist so that person can sign in.
 // Adding someone who was removed brings them back (that is how restore works). The adding
@@ -101,8 +109,10 @@ membersRouter.post(
   requirePermission("members.manage"),
   validateBody(addMemberBody),
   async (req, res) => {
-    const { email } = req.body as z.infer<typeof addMemberBody>;
-    const outcome = await addOrRestoreMember(db, email);
+    const { email, potentialNewMember } = req.body as z.infer<
+      typeof addMemberBody
+    >;
+    const outcome = await addOrRestoreMember(db, email, potentialNewMember);
 
     if (outcome.status === "already_member") {
       res.status(409).json({ error: "That person is already a member" });
@@ -130,6 +140,7 @@ const bulkBody = z.object({
     .array(z.string())
     .min(1, "Add at least one email")
     .max(MAX_BULK, `Add at most ${MAX_BULK} emails at a time`),
+  potentialNewMember: z.boolean().optional(),
 });
 
 // POST /api/members/bulk: adds a pasted list. Every email gets its own result, in the order
@@ -144,7 +155,7 @@ membersRouter.post(
   requirePermission("members.manage"),
   validateBody(bulkBody),
   async (req, res) => {
-    const { emails } = req.body as z.infer<typeof bulkBody>;
+    const { emails, potentialNewMember } = req.body as z.infer<typeof bulkBody>;
 
     const results = await db.transaction(async (tx) => {
       const seen = new Set<string>();
@@ -163,7 +174,7 @@ membersRouter.post(
           continue;
         }
         seen.add(email);
-        const outcome = await addOrRestoreMember(tx, email);
+        const outcome = await addOrRestoreMember(tx, email, potentialNewMember);
         out.push({ email, status: outcome.status });
       }
       return out;
@@ -259,7 +270,12 @@ membersRouter.delete(
         .from(memberRoles)
         .innerJoin(roles, eq(memberRoles.roleId, roles.id))
         .where(
-          and(eq(memberRoles.memberId, target.id), ne(roles.name, "member")),
+          and(
+            eq(memberRoles.memberId, target.id),
+            ne(roles.name, "member"),
+            // A Potential New Member is not an officer-level role: officers may remove them.
+            ne(roles.name, "pnm"),
+          ),
         )
     ).map((row) => row.name);
     if (heldRoles.length > 0 && !can(auth.roles, "roles.grant")) {
@@ -352,6 +368,15 @@ membersRouter.put(
       return;
     }
 
+    // Initiate them first: a Potential New Member who also held a brother role would be a
+    // brother with extra steps. (loadRoles ignores other roles for them too.)
+    if (await isPotentialNewMember(member.id)) {
+      res.status(409).json({
+        error: "That person is a Potential New Member. Initiate them first",
+      });
+      return;
+    }
+
     const roleId = await findRoleId(params.role);
     await db
       .insert(memberRoles)
@@ -402,6 +427,64 @@ membersRouter.delete(
     }
     res.status(204).end();
     ringRoles();
+  },
+);
+
+async function isPotentialNewMember(memberId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: memberRoles.id })
+    .from(memberRoles)
+    .innerJoin(roles, eq(memberRoles.roleId, roles.id))
+    .where(and(eq(memberRoles.memberId, memberId), eq(roles.name, "pnm")));
+  return Boolean(row);
+}
+
+// POST /api/members/:id/initiate: a Potential New Member becomes a brother. Taking away the
+// "pnm" role is all it takes: they keep their account, sign-in and history, and from their next
+// request they hold "member" like every brother. Officers can do it (members.manage); safe to
+// repeat on someone already a brother? No: that is a 409, so a stray tap on the wrong row is
+// told it did nothing.
+membersRouter.post(
+  "/:id/initiate",
+  requireLogin,
+  requirePermission("members.manage"),
+  async (req, res) => {
+    const memberId = z.uuid().safeParse(req.params.id);
+    if (!memberId.success) {
+      res.status(404).json({ error: "Member not found" });
+      return;
+    }
+    const [member] = await db
+      .select({ id: members.id, removedAt: members.removedAt })
+      .from(members)
+      .where(eq(members.id, memberId.data));
+    if (!member) {
+      res.status(404).json({ error: "Member not found" });
+      return;
+    }
+    if (member.removedAt) {
+      res
+        .status(409)
+        .json({ error: "That member was removed. Add them again first" });
+      return;
+    }
+    const pnmRoleId = await findRoleId("pnm");
+    const removed = await db
+      .delete(memberRoles)
+      .where(
+        and(
+          eq(memberRoles.memberId, member.id),
+          eq(memberRoles.roleId, pnmRoleId),
+        ),
+      )
+      .returning({ id: memberRoles.id });
+    if (removed.length === 0) {
+      res.status(409).json({ error: "That person is already a brother" });
+      return;
+    }
+    res.status(204).end();
+    ringRoles(); // their open app re-reads who it is and drops the limited view
+    void ringVotes("vote-changed"); // they now count among the people who can vote
   },
 );
 

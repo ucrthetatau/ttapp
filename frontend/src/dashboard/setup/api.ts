@@ -1,4 +1,5 @@
 import type {
+  CalendarAudience,
   DashboardSourcesResponse,
   InspectSheetResponse,
   RemindersPreviewResponse,
@@ -142,17 +143,36 @@ export async function saveThreshold(threshold: number): Promise<PlainResult> {
 export async function addCalendar(
   label: string,
   calendarId: string,
+  audience: CalendarAudience,
 ): Promise<SaveResult> {
   try {
     const res = await fetch("/api/dashboard/sources/calendars", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ label, calendarId }),
+      body: JSON.stringify({ label, calendarId, audience }),
     });
     if (!res.ok) return { ok: false, ...(await readProblems(res)) };
     return { ok: true, saved: (await res.json()) as SaveSourceResponse };
   } catch {
     return { ok: false, message: "Can't reach the server.", problems: [] };
+  }
+}
+
+// PATCH /api/dashboard/sources/:id/audience: who sees this calendar's events on Home.
+export async function setCalendarAudience(
+  id: string,
+  audience: CalendarAudience,
+): Promise<PlainResult> {
+  try {
+    const res = await fetch(`/api/dashboard/sources/${id}/audience`, {
+      method: "PATCH",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ audience }),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, message: await readError(res) };
+  } catch {
+    return { ok: false, message: "Can't reach the server." };
   }
 }
 

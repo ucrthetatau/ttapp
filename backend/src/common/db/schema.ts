@@ -66,7 +66,7 @@ export const members = pgTable(
 // Role names live in their own table so new roles can be added as rows.
 export const roles = pgTable("roles", {
   id: id(),
-  name: text("name").notNull().unique(), // member, officer, president, admin
+  name: text("name").notNull().unique(), // member, officer, president, admin, pnm
 }).enableRLS();
 
 // One row per person per role; a person can hold several roles.
@@ -268,9 +268,17 @@ export const dashboardSources = pgTable(
     // default header names are used then.
     columns: jsonb("columns").$type<Record<string, string>>(),
     threshold: integer("threshold"),
+    // Calendars only: who sees its events on Home. "brothers" (the default, so nothing changed
+    // for anyone when audiences arrived), "pnm" (Potential New Members only) or "everyone".
+    // Sheets are always brothers: only brothers have dues and requirements.
+    audience: text("audience").notNull().default("brothers"),
     createdAt: createdAt(),
   },
   (t) => [
+    check(
+      "dashboard_sources_audience",
+      sql`${t.audience} in ('brothers', 'pnm', 'everyone')`,
+    ),
     check(
       "dashboard_sources_kind",
       sql`${t.kind} in ('dues', 'requirements', 'calendar')`,

@@ -8,7 +8,8 @@ const chip =
 
 // A member's roles as chips. For an admin (editable) each granted role has a small x to take
 // it away, and a "+ Role" menu lists the roles they don't have yet: click one to add it.
-// "member" never has an x because everyone active is a member.
+// "member" never has an x because everyone active is a member. A Potential New Member's chip
+// has none either (an officer taps Initiate to end it) and they can't be given other roles.
 export default function RoleChips({
   roles,
   editable,
@@ -48,8 +49,8 @@ export default function RoleChips({
     <ul className="flex flex-wrap items-center gap-2">
       {roles.map((role) => (
         <li key={role} className={chip}>
-          {role}
-          {editable && role !== "member" && (
+          {role === "pnm" ? "Potential New Member" : role}
+          {editable && role !== "member" && role !== "pnm" && (
             <button
               type="button"
               onClick={() => onRevoke(role as GrantableRole)}
@@ -62,7 +63,7 @@ export default function RoleChips({
           )}
         </li>
       ))}
-      {editable && available.length > 0 && (
+      {editable && !roles.includes("pnm") && available.length > 0 && (
         <li ref={menuRef} className="relative">
           <button
             type="button"

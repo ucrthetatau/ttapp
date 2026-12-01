@@ -195,70 +195,75 @@ votesRouter.put(
 // can read it. It gives out turnout only: how many answered and how many members can answer.
 // The yes/no split and who voted what never leave this route (only the president's details
 // route, after a vote closes, shows those), so nothing here can leak by accident.
-votesRouter.get("/current", requireLogin, async (req, res) => {
-  const memberId = req.auth!.member.id;
+votesRouter.get(
+  "/current",
+  requireLogin,
+  requirePermission("votes.view"),
+  async (req, res) => {
+    const memberId = req.auth!.member.id;
 
-  const [open] = await db
-    .select({
-      id: votes.id,
-      title: votes.title,
-      kind: votes.kind,
-      thresholdPercent: votes.thresholdPercent,
-      presentCount: votes.presentCount,
-      abstainCount: votes.abstainCount,
-    })
-    .from(votes)
-    .where(eq(votes.status, "open"));
-  if (!open) {
-    const none: CurrentVoteResponse = null;
-    res.json(none);
-    return;
-  }
+    const [open] = await db
+      .select({
+        id: votes.id,
+        title: votes.title,
+        kind: votes.kind,
+        thresholdPercent: votes.thresholdPercent,
+        presentCount: votes.presentCount,
+        abstainCount: votes.abstainCount,
+      })
+      .from(votes)
+      .where(eq(votes.status, "open"));
+    if (!open) {
+      const none: CurrentVoteResponse = null;
+      res.json(none);
+      return;
+    }
 
-  // The caller's own answer is theirs to see. Everyone else's stays unread: the other rows
-  // are only counted, never selected.
-  const [mine] = await db
-    .select({ answer: voteResponses.answer })
-    .from(voteResponses)
-    .where(
-      and(
-        eq(voteResponses.voteId, open.id),
-        eq(voteResponses.memberId, memberId),
+    // The caller's own answer is theirs to see. Everyone else's stays unread: the other rows
+    // are only counted, never selected.
+    const [mine] = await db
+      .select({ answer: voteResponses.answer })
+      .from(voteResponses)
+      .where(
+        and(
+          eq(voteResponses.voteId, open.id),
+          eq(voteResponses.memberId, memberId),
+        ),
+      );
+    const [{ answered }] = await db
+      .select({ answered: count() })
+      .from(voteResponses)
+      .where(eq(voteResponses.voteId, open.id));
+    // The "out of" number: members who can answer today. Removed members, members an officer
+    // switched off, and the Regent (who does not vote) are not in it. A removed member who
+    // already answered stays in `answered`, so the history still adds up.
+    const [{ totalMembers }] = await db
+      .select({ totalMembers: count() })
+      .from(members)
+      .where(memberCanAnswerVotes);
+
+    const response: CurrentVoteResponse = {
+      id: open.id,
+      title: open.title,
+      kind: open.kind as CurrentVote["kind"],
+      thresholdPercent: open.thresholdPercent,
+      presentCount: open.presentCount,
+      abstainCount: open.abstainCount,
+      // Worked out by the shared rule from the vote's own saved headcount and abstainers, not
+      // recomputed here.
+      yesNeeded: yesNeeded(
+        open.kind as CurrentVote["kind"],
+        countedFor(open.presentCount, open.abstainCount),
       ),
-    );
-  const [{ answered }] = await db
-    .select({ answered: count() })
-    .from(voteResponses)
-    .where(eq(voteResponses.voteId, open.id));
-  // The "out of" number: members who can answer today. Removed members, members an officer
-  // switched off, and the Regent (who does not vote) are not in it. A removed member who
-  // already answered stays in `answered`, so the history still adds up.
-  const [{ totalMembers }] = await db
-    .select({ totalMembers: count() })
-    .from(members)
-    .where(memberCanAnswerVotes);
-
-  const response: CurrentVoteResponse = {
-    id: open.id,
-    title: open.title,
-    kind: open.kind as CurrentVote["kind"],
-    thresholdPercent: open.thresholdPercent,
-    presentCount: open.presentCount,
-    abstainCount: open.abstainCount,
-    // Worked out by the shared rule from the vote's own saved headcount and abstainers, not
-    // recomputed here.
-    yesNeeded: yesNeeded(
-      open.kind as CurrentVote["kind"],
-      countedFor(open.presentCount, open.abstainCount),
-    ),
-    myAnswer: mine ? (mine.answer ? "yes" : "no") : "none",
-    // Only a hint so the screen can hide the buttons; the answer route is what enforces it.
-    canAnswer: whyCannotAnswer(req.auth!) === null,
-    answered,
-    totalMembers,
-  };
-  res.json(response);
-});
+      myAnswer: mine ? (mine.answer ? "yes" : "no") : "none",
+      // Only a hint so the screen can hide the buttons; the answer route is what enforces it.
+      canAnswer: whyCannotAnswer(req.auth!) === null,
+      answered,
+      totalMembers,
+    };
+    res.json(response);
+  },
+);
 
 // PUT /api/votes/current/abstainers: the Regent says how many of those present are sitting
 // this vote out (stepped out, not following). It is a number, not names. It can change while
@@ -302,10 +307,15 @@ votesRouter.put(
 );
 
 // GET /api/votes/headcount: how many are present, or null if unset or expired.
-votesRouter.get("/headcount", requireLogin, async (_req, res) => {
-  const response: HeadcountResponse = await readHeadcount();
-  res.json(response);
-});
+votesRouter.get(
+  "/headcount",
+  requireLogin,
+  requirePermission("votes.view"),
+  async (_req, res) => {
+    const response: HeadcountResponse = await readHeadcount();
+    res.json(response);
+  },
+);
 
 // PUT /api/votes/headcount: the president says how many members are present, once for the
 // meeting. Can be called again any time (someone leaves mid-deliberation); a vote that is
@@ -488,51 +498,56 @@ const RECENT_SESSIONS = 10;
 // no yes/no split and no names (the split would let people work out how close a vote was, and
 // PRIVACY.md promises members only pass or fail and turnout). Open votes are left out; they
 // live on /current. Capped so the list cannot grow forever.
-votesRouter.get("/", requireLogin, async (_req, res) => {
-  const rows = await db
-    .select({
-      id: votes.id,
-      openedAt: votes.createdAt,
-      title: votes.title,
-      kind: votes.kind,
-      result: votes.result,
-      tiebreak: votes.tiebreak,
-      closedAt: votes.closedAt,
-      presentCount: votes.presentCount,
-      abstainCount: votes.abstainCount,
-      answered: count(voteResponses.id),
-    })
-    .from(votes)
-    // A join and a count, not a subquery: in a one-table query Drizzle writes a bare "id",
-    // which inside a subquery would mean the answers' own id and quietly count nothing.
-    .leftJoin(voteResponses, eq(voteResponses.voteId, votes.id))
-    .where(eq(votes.status, "closed"))
-    .groupBy(votes.id)
-    .orderBy(desc(votes.closedAt), desc(votes.id))
-    .limit(RECENT_VOTES_READ);
+votesRouter.get(
+  "/",
+  requireLogin,
+  requirePermission("votes.view"),
+  async (_req, res) => {
+    const rows = await db
+      .select({
+        id: votes.id,
+        openedAt: votes.createdAt,
+        title: votes.title,
+        kind: votes.kind,
+        result: votes.result,
+        tiebreak: votes.tiebreak,
+        closedAt: votes.closedAt,
+        presentCount: votes.presentCount,
+        abstainCount: votes.abstainCount,
+        answered: count(voteResponses.id),
+      })
+      .from(votes)
+      // A join and a count, not a subquery: in a one-table query Drizzle writes a bare "id",
+      // which inside a subquery would mean the answers' own id and quietly count nothing.
+      .leftJoin(voteResponses, eq(voteResponses.voteId, votes.id))
+      .where(eq(votes.status, "closed"))
+      .groupBy(votes.id)
+      .orderBy(desc(votes.closedAt), desc(votes.id))
+      .limit(RECENT_VOTES_READ);
 
-  const body: PastVotesResponse = {
-    sessions: groupIntoSessions(
-      rows.map((row) => ({
-        openedAt: row.openedAt,
-        vote: {
-          id: row.id,
-          title: row.title,
-          // The database CHECKs keep these to the known values; closed rows always have both.
-          kind: row.kind as PastVote["kind"],
-          result: row.result as PastVote["result"],
-          tiebreak: row.tiebreak,
-          closedAt: row.closedAt!.toISOString(),
-          presentCount: row.presentCount,
-          abstainCount: row.abstainCount,
-          answered: row.answered,
-        } satisfies PastVote,
-      })),
-      RECENT_SESSIONS,
-    ),
-  };
-  res.json(body);
-});
+    const body: PastVotesResponse = {
+      sessions: groupIntoSessions(
+        rows.map((row) => ({
+          openedAt: row.openedAt,
+          vote: {
+            id: row.id,
+            title: row.title,
+            // The database CHECKs keep these to the known values; closed rows always have both.
+            kind: row.kind as PastVote["kind"],
+            result: row.result as PastVote["result"],
+            tiebreak: row.tiebreak,
+            closedAt: row.closedAt!.toISOString(),
+            presentCount: row.presentCount,
+            abstainCount: row.abstainCount,
+            answered: row.answered,
+          } satisfies PastVote,
+        })),
+        RECENT_SESSIONS,
+      ),
+    };
+    res.json(body);
+  },
+);
 
 // GET /api/votes/:id/details: how a closed vote went, with every member's answer. Only the
 // president role (votes.viewDetails). Not even admins have it (see assertVotePrivacy in

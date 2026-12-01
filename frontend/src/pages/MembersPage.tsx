@@ -12,6 +12,7 @@ import {
   addMember,
   eraseMember,
   grantRole,
+  initiateMember,
   removeMember,
   revokeRole,
   setCanVote,
@@ -103,6 +104,16 @@ function MemberList({
     void run(member, () => setCanVote(member.id, !member.canVote));
   }
 
+  // Initiating takes away the Potential New Member role: they become a brother and get every
+  // brother screen. The backend refuses if they already are one.
+  function handleInitiate(member: MemberSummary) {
+    const label = member.name ?? member.email;
+    const ok = window.confirm(
+      `Initiate ${label}? They become a brother right away, with access to everything a brother has, including votes.`,
+    );
+    if (ok) void run(member, () => initiateMember(member.id));
+  }
+
   // Restoring is adding the same email again. The backend brings the person back.
   function handleRestore(member: MemberSummary) {
     void run(member, () => addMember(member.email));
@@ -143,6 +154,16 @@ function MemberList({
                     {member.name ? member.email : "Hasn't signed in yet"}
                   </p>
                 </div>
+                {member.roles.includes("pnm") && (
+                  <button
+                    type="button"
+                    onClick={() => handleInitiate(member)}
+                    disabled={busyId !== null}
+                    className={`${smallButton} shrink-0 border-gold-400 text-gold-400 hover:bg-gold-tint`}
+                  >
+                    Initiate
+                  </button>
+                )}
                 {canRemoveMember(viewer, member) && (
                   <button
                     type="button"
@@ -163,16 +184,18 @@ function MemberList({
                   onGrant={(role) => handleGrant(member, role)}
                   onRevoke={(role) => handleRevoke(member, role)}
                 />
-                <label className="flex min-h-11 items-center gap-2.5 text-[15px] text-ink/80">
-                  <input
-                    className="h-5 w-5 accent-gold-400"
-                    type="checkbox"
-                    checked={member.canVote}
-                    onChange={() => handleCanVote(member)}
-                    disabled={busyId !== null}
-                  />
-                  Can vote
-                </label>
+                {!member.roles.includes("pnm") && (
+                  <label className="flex min-h-11 items-center gap-2.5 text-[15px] text-ink/80">
+                    <input
+                      className="h-5 w-5 accent-gold-400"
+                      type="checkbox"
+                      checked={member.canVote}
+                      onChange={() => handleCanVote(member)}
+                      disabled={busyId !== null}
+                    />
+                    Can vote
+                  </label>
+                )}
               </div>
             </li>
           ))}

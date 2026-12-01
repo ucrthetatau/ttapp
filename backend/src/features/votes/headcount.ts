@@ -1,6 +1,7 @@
 import type { HeadcountResponse } from "@ttapp/shared";
-import { count, isNull, max } from "drizzle-orm";
+import { and, count, isNull, max } from "drizzle-orm";
 import { db } from "../../common/db/client.ts";
+import { notPotentialNewMember } from "../../common/pnm.ts";
 import { meetingHeadcount, members, votes } from "../../common/db/schema.ts";
 
 // "Who is present" is set once by the president and lasts for the meeting. Nothing deletes
@@ -13,7 +14,7 @@ export async function countActiveMembers(): Promise<number> {
   const [row] = await db
     .select({ n: count() })
     .from(members)
-    .where(isNull(members.removedAt));
+    .where(and(isNull(members.removedAt), notPotentialNewMember));
   return row.n;
 }
 

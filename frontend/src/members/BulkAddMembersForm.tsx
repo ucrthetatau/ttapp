@@ -57,6 +57,7 @@ export default function BulkAddMembersForm({
   onChanged: () => void;
 }) {
   const [text, setText] = useState("");
+  const [pnm, setPnm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const emails = parseEmails(text);
@@ -73,7 +74,7 @@ export default function BulkAddMembersForm({
     }
     setBusy(true);
     setOutcome(null);
-    const result = await addMembersBulk(emails);
+    const result = await addMembersBulk(emails, pnm);
     setBusy(false);
     if (!result.ok) {
       // Nothing was added, and the text stays so it can be sent again.
@@ -121,6 +122,16 @@ export default function BulkAddMembersForm({
           placeholder={"name1@example.com\nname2@example.com"}
           className="field rounded-2xl border-transparent"
         />
+        <label className="mt-1 flex min-h-11 items-center gap-2.5 text-[15px] text-ink/80">
+          <input
+            className="h-5 w-5 accent-gold-400"
+            type="checkbox"
+            checked={pnm}
+            onChange={(event) => setPnm(event.target.checked)}
+            disabled={busy}
+          />
+          Add them as Potential New Members
+        </label>
         <div className="mt-2 flex items-center gap-3">
           <button
             type="submit"

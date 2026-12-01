@@ -12,6 +12,7 @@ export default function AddMemberForm({
   onChanged: () => void;
 }) {
   const [email, setEmail] = useState("");
+  const [pnm, setPnm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
 
@@ -19,7 +20,7 @@ export default function AddMemberForm({
     event.preventDefault();
     setBusy(true);
     setNote(null);
-    const result = await addMember(email);
+    const result = await addMember(email, pnm);
     setBusy(false);
     if (!result.ok) {
       setNote({ kind: "error", text: result.message });
@@ -57,7 +58,16 @@ export default function AddMemberForm({
           {busy ? "Adding…" : "Add"}
         </button>
       </div>
-      <p className="mt-2 text-[14px] text-ink/70">
+      <label className="mt-1 flex min-h-11 items-center gap-2.5 text-[15px] text-ink/80">
+        <input
+          className="h-5 w-5 accent-gold-400"
+          type="checkbox"
+          checked={pnm}
+          onChange={(event) => setPnm(event.target.checked)}
+        />
+        Potential New Member (not initiated yet)
+      </label>
+      <p className="text-[14px] text-ink/70">
         No invite is sent. Let them know.
       </p>
       {note && (

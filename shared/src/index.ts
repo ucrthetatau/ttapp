@@ -9,8 +9,12 @@ export * from "./push.ts";
 export * from "./studyRooms.ts";
 export * from "./voteKinds.ts";
 
-/** The four roles. Every active member is a "member"; the rest are granted by an admin. */
-export type Role = "member" | "officer" | "president" | "admin";
+/**
+ * The roles. Every active brother is a "member"; officer, president and admin are granted by an
+ * admin. "pnm" (Potential New Member) is a separate role for someone not yet initiated: they
+ * never hold "member", so none of a brother's actions reach them.
+ */
+export type Role = "member" | "officer" | "president" | "admin" | "pnm";
 
 /** Response from GET /api/auth/me: who is signed in and what roles they hold. */
 export type MeResponse = {
@@ -39,7 +43,7 @@ export type MemberSummary = {
   id: string;
   email: string;
   name: string | null; // null until their first sign-in
-  roles: Role[]; // an active member always holds "member"; the rest are granted
+  roles: Role[]; // an active brother always holds "member"; a Potential New Member holds only "pnm"; the rest are granted
   removedAt: string | null; // ISO timestamp, or null while they are an active member
   canVote: boolean; // whether an officer has left their right to answer votes switched on
   erased: boolean; // personal data cleared; only the empty row is kept for history
@@ -48,6 +52,12 @@ export type MemberSummary = {
 /** Response from GET /api/members: everyone ever added, active and removed. */
 export type MembersResponse = {
   members: MemberSummary[];
+};
+
+/** Body of POST /api/members: potentialNewMember adds them as a Potential New Member instead of a brother. */
+export type AddMemberBody = {
+  email: string;
+  potentialNewMember?: boolean;
 };
 
 /** Response from POST /api/members. restored is true when a removed member came back. */

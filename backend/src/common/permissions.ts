@@ -3,7 +3,11 @@ import type { NextFunction, Request, Response } from "express";
 
 // Everything a person can be allowed to do. A typo in the map below is a type error.
 export type Action =
-  | "dashboard.view"
+  | "dashboard.view" // dues, standing and the brother-only Home cards
+  | "events.view" // the events calendar on Home (brothers see theirs, Potential New Members theirs)
+  | "gym.use" // the SRC gym pass and busy status
+  | "posts.view" // read the announcements feed
+  | "votes.view" // see the open vote, the headcount and past results
   | "driveLinks.view"
   | "featured.view"
   | "featured.add" // limited to one new item a week unless featured.unlimited
@@ -29,6 +33,10 @@ export type Action =
 
 const memberActions: Action[] = [
   "dashboard.view",
+  "events.view",
+  "gym.use",
+  "posts.view",
+  "votes.view",
   "driveLinks.view",
   "featured.view",
   "featured.add",
@@ -40,6 +48,10 @@ const memberActions: Action[] = [
   "posts.rsvp",
   "votes.answer",
 ];
+
+// A Potential New Member is not a brother: this short list is ALL they get. A new brother
+// feature goes in memberActions and never reaches them unless it is added here on purpose.
+const pnmActions: Action[] = ["events.view", "gym.use", "studyRooms.view"];
 
 const officerActions: Action[] = [
   "members.manage",
@@ -67,12 +79,14 @@ const adminActions: Action[] = [
 ];
 
 // What each role allows on its own. A person's roles stack (see can()).
-// Every active member is a "member", so member actions apply to everyone.
+// Every active brother is a "member", so member actions apply to every brother. A Potential
+// New Member holds only "pnm" (see loadRoles in auth.ts).
 export const rolePermissions: Record<Role, readonly Action[]> = {
   member: memberActions,
   officer: officerActions,
   president: presidentActions,
   admin: adminActions,
+  pnm: pnmActions,
 };
 
 // True if any one of the person's roles allows the action, so roles stack.
