@@ -443,6 +443,8 @@ export const featuredItems = pgTable(
   ],
 ).enableRLS();
 
+// UNUSED: the chapter's own SRC gym pass was removed (Home now links to the SRC Go app). The table
+// and any saved rows are left in place until someone decides to drop them with a migration.
 // A member's SRC (gym) sign-in, so the gym pass screen can fetch their barcode without asking
 // them to sign in every time. The password is encrypted (see common/crypto.ts) before it ever
 // reaches this table; the server decrypts it only to replay the sign-in. One row per member:

@@ -163,14 +163,6 @@ export function ImageIcon({ className }: IconProps) {
   );
 }
 
-export function BarcodeIcon({ className }: IconProps) {
-  return (
-    <Icon className={className}>
-      <path d="M4 5v14M8 5v14M11 5v14M13 5v14M16 5v14M18 5v14M20 5v14" />
-    </Icon>
-  );
-}
-
 export function WeightIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
