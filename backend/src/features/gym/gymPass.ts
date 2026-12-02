@@ -82,7 +82,12 @@ export async function getGymPass(memberId: string): Promise<GymPassResult> {
     const reason =
       error instanceof SrcAuthError ? error.message : "Could not sign in";
     const step = error instanceof SrcAuthError ? error.step : "unknown";
-    console.error(`Gym sign-in failed at step "${step}":`, reason);
+    const detail = error instanceof SrcAuthError ? error.detail : undefined;
+    console.error(
+      `Gym sign-in failed at step "${step}":`,
+      reason,
+      detail ? `[${detail}]` : "",
+    );
     await recordFailure(memberId, reason);
     return { status: "failed", reason };
   }

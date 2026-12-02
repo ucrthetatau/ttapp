@@ -25,9 +25,26 @@ export class SrcAuthError extends Error {
   constructor(
     message: string,
     readonly step: string,
+    // For the server log only, never sent to the app: which host and what the network said
+    // ("auth.ucr.edu: TimeoutError ..."). It holds no password, ticket or token.
+    readonly detail?: string,
   ) {
     super(message);
   }
+}
+
+// What a failed fetch actually was, in one line for the log: the error's own name and message
+// plus the underlying cause (Node's fetch wraps the real reason, such as ECONNRESET or a
+// connect timeout, in `cause`). The host comes from the caller; the full address is never
+// logged because it can carry a sign-in ticket.
+function describeFetchError(host: string, error: unknown): string {
+  if (!(error instanceof Error)) return `${host}: unknown error`;
+  const cause = error.cause as
+    { code?: string; name?: string; message?: string } | undefined;
+  const why = cause
+    ? ` | cause: ${[cause.code, cause.name, cause.message].filter(Boolean).join(" ")}`
+    : "";
+  return `${host}: ${error.name}: ${error.message}${why}`;
 }
 
 // A tiny per-host cookie jar: good enough for this one chain, not a general HTTP client.
@@ -59,8 +76,12 @@ async function get(
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
-  } catch {
-    throw new SrcAuthError("Could not reach the SRC system", step);
+  } catch (error) {
+    throw new SrcAuthError(
+      "Could not reach the SRC system",
+      step,
+      describeFetchError(new URL(url).host, error),
+    );
   }
   jar.absorb(res);
   const body = res.status < 300 ? await res.text() : "";
@@ -143,7 +164,11 @@ export async function signIn(
   const casPage = await followRedirects(netIdLink, jars, "cas-page");
   const casUrl = casPage.url;
   if (!casUrl.includes("auth.ucr.edu")) {
-    throw new SrcAuthError("Did not reach UCR's sign-in page", "cas-page");
+    throw new SrcAuthError(
+      "Did not reach UCR's sign-in page",
+      "cas-page",
+      `ended on ${new URL(casUrl).host} with HTTP ${casPage.res.status}`,
+    );
   }
   const execution = scrapeHiddenField(casPage.body, "execution");
   if (!execution) {
@@ -170,8 +195,12 @@ export async function signIn(
       }),
       signal: AbortSignal.timeout(10_000),
     });
-  } catch {
-    throw new SrcAuthError("Could not reach UCR's sign-in page", "cas-submit");
+  } catch (error) {
+    throw new SrcAuthError(
+      "Could not reach UCR's sign-in page",
+      "cas-submit",
+      describeFetchError(new URL(casUrl).host, error),
+    );
   }
   casJar.absorb(casRes);
   if (casRes.status !== 302) {
@@ -207,8 +236,12 @@ export async function signIn(
       body: form,
       signal: AbortSignal.timeout(10_000),
     });
-  } catch {
-    throw new SrcAuthError("Could not reach the SRC system", "finish");
+  } catch (error) {
+    throw new SrcAuthError(
+      "Could not reach the SRC system",
+      "finish",
+      describeFetchError("innosoftfusiongo.com", error),
+    );
   }
   innosoftJar.absorb(finishRes);
   const fusionToken = finishRes.headers.get("Fusion-Token");
@@ -226,8 +259,12 @@ export async function fetchBarcode(token: string): Promise<string> {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(10_000),
     });
-  } catch {
-    throw new SrcAuthError("Could not reach the SRC system", "barcode");
+  } catch (error) {
+    throw new SrcAuthError(
+      "Could not reach the SRC system",
+      "barcode",
+      describeFetchError("innosoftfusiongo.com", error),
+    );
   }
   if (res.status === 401 || res.status === 403) {
     throw new SrcAuthError("Pass expired", "barcode-expired");
