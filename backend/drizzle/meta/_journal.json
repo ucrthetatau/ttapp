@@ -141,6 +141,13 @@
       "when": 1796158408601,
       "tag": "0019_potential_new_member",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796171802085,
+      "tag": "0020_drop_gym_credentials",
+      "breakpoints": true
     }
   ]
 }
