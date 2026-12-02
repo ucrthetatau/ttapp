@@ -8,6 +8,7 @@ import { useNow } from "../common/useNow.ts";
 import { WeightIcon } from "../components/icons.tsx";
 import GymPassCard from "../gym/GymPassCard.tsx";
 import GymPassScreen from "../gym/GymPassScreen.tsx";
+import { canUseGymPass } from "../gym/access.ts";
 import { prefetchGymPass } from "../gym/gymPassStore.ts";
 import { isPotentialNewMember } from "../members/access.ts";
 
@@ -21,14 +22,15 @@ export default function HomePage() {
   const auth = useAuth();
   const limited =
     auth.status === "signedIn" && isPotentialNewMember(auth.me.roles);
+  const showPass = auth.status === "signedIn" && canUseGymPass(auth.me.roles);
   const [passOpen, setPassOpen] = useState(false);
 
   // Starts signing in to the SRC system the moment Home loads, not when the barcode button
   // is tapped: the sign-in chain is several hops, so this is the difference between a member
   // waiting on a loading skeleton and the barcode already being there when they open it.
   useEffect(() => {
-    prefetchGymPass();
-  }, []);
+    if (showPass) prefetchGymPass();
+  }, [showPass]);
 
   return (
     <main className="mx-auto max-w-2xl pt-3">
@@ -36,7 +38,9 @@ export default function HomePage() {
           the top-right corner, 44px tall) and the gym pass button beside it, so the right side
           is kept clear of both. No greeting: the first thing after the title is what the
           chapter is featuring, then the member's standing. */}
-      <header className={limited ? "pr-14 pl-1" : "pr-[6.5rem] pl-1"}>
+      <header
+        className={showPass && !limited ? "pr-[6.5rem] pl-1" : "pr-14 pl-1"}
+      >
         <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
           Today
         </h1>
@@ -48,7 +52,7 @@ export default function HomePage() {
           })}
         </p>
       </header>
-      {!limited && (
+      {showPass && !limited && (
         <button
           type="button"
           onClick={() => setPassOpen(true)}
@@ -60,8 +64,10 @@ export default function HomePage() {
           <WeightIcon className="h-8 w-8" />
         </button>
       )}
-      <GymPassScreen open={passOpen} onClose={() => setPassOpen(false)} />
-      {limited && (
+      {showPass && (
+        <GymPassScreen open={passOpen} onClose={() => setPassOpen(false)} />
+      )}
+      {showPass && limited && (
         <GymPassCard screenOpen={passOpen} onOpen={() => setPassOpen(true)} />
       )}
       {!limited && <FeaturedSection />}

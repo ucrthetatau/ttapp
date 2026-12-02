@@ -34,7 +34,6 @@ export type Action =
 const memberActions: Action[] = [
   "dashboard.view",
   "events.view",
-  "gym.use",
   "posts.view",
   "votes.view",
   "driveLinks.view",
@@ -51,7 +50,7 @@ const memberActions: Action[] = [
 
 // A Potential New Member is not a brother: this short list is ALL they get. A new brother
 // feature goes in memberActions and never reaches them unless it is added here on purpose.
-const pnmActions: Action[] = ["events.view", "gym.use", "studyRooms.view"];
+const pnmActions: Action[] = ["events.view", "studyRooms.view"];
 
 const officerActions: Action[] = [
   "members.manage",
@@ -76,6 +75,11 @@ const adminActions: Action[] = [
   ...officerActions,
   ...presidentActions.filter((action) => action !== "votes.viewDetails"),
   "roles.grant",
+  // TEMPORARY: the SRC gym pass is admin-only while the sign-in from our server to UCR's login
+  // page is being debugged (it fails at the "cas-page" step for everyone). To bring it back,
+  // move "gym.use" into memberActions and pnmActions and revert the admin-only checks in the
+  // frontend (gym/access.ts).
+  "gym.use",
 ];
 
 // What each role allows on its own. A person's roles stack (see can()).
