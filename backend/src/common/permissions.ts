@@ -5,7 +5,6 @@ import type { NextFunction, Request, Response } from "express";
 export type Action =
   | "dashboard.view" // dues, standing and the brother-only Home cards
   | "events.view" // the events calendar on Home (brothers see theirs, Potential New Members theirs)
-  | "gym.use" // the SRC gym pass and busy status
   | "posts.view" // read the announcements feed
   | "votes.view" // see the open vote, the headcount and past results
   | "driveLinks.view"
@@ -75,11 +74,6 @@ const adminActions: Action[] = [
   ...officerActions,
   ...presidentActions.filter((action) => action !== "votes.viewDetails"),
   "roles.grant",
-  // TEMPORARY: the SRC gym pass is admin-only while the sign-in from our server to UCR's login
-  // page is being debugged (it fails at the "cas-page" step for everyone). To bring it back,
-  // move "gym.use" into memberActions and pnmActions and revert the admin-only checks in the
-  // frontend (gym/access.ts).
-  "gym.use",
 ];
 
 // What each role allows on its own. A person's roles stack (see can()).
