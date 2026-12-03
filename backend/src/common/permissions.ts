@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from "express";
 export type Action =
   | "dashboard.view" // dues, standing and the brother-only Home cards
   | "events.view" // the events calendar on Home (brothers see theirs, Potential New Members theirs)
+  | "gym.use" // the SRC gym busy status
   | "posts.view" // read the announcements feed
   | "votes.view" // see the open vote, the headcount and past results
   | "driveLinks.view"
@@ -33,6 +34,7 @@ export type Action =
 const memberActions: Action[] = [
   "dashboard.view",
   "events.view",
+  "gym.use",
   "posts.view",
   "votes.view",
   "driveLinks.view",
@@ -49,7 +51,7 @@ const memberActions: Action[] = [
 
 // A Potential New Member is not a brother: this short list is ALL they get. A new brother
 // feature goes in memberActions and never reaches them unless it is added here on purpose.
-const pnmActions: Action[] = ["events.view", "studyRooms.view"];
+const pnmActions: Action[] = ["events.view", "gym.use", "studyRooms.view"];
 
 const officerActions: Action[] = [
   "members.manage",
