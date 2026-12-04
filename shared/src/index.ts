@@ -117,12 +117,13 @@ export type FeaturedItem = {
 };
 
 /**
- * Response from GET /api/featured: in the order added (oldest first, like a queue). nextAddAt is when this member may add another
+ * Response from GET /api/featured: in the order officers set (new items join the back). nextAddAt is when this member may add another
  * item (ISO timestamp), or null when they may add now; officers and admins are always null.
  */
 export type FeaturedResponse = {
   items: FeaturedItem[];
   nextAddAt: string | null;
+  canReorder: boolean; // officers and admins
 };
 
 /**
