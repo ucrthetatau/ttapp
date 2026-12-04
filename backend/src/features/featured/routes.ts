@@ -9,6 +9,7 @@ import { db } from "../../common/db/client.ts";
 import { featuredItems } from "../../common/db/schema.ts";
 import { ringFeatured } from "../../common/doorbell.ts";
 import { can, requirePermission } from "../../common/permissions.ts";
+import { pushNewFeatured } from "../../common/push.ts";
 import { validateBody } from "../../common/validate.ts";
 import { readUploadedImage } from "./image.ts";
 import type { StoredImage } from "./image.ts";
@@ -271,6 +272,7 @@ featuredRouter.post(
     const item: FeaturedItem = toItem(created, member.id, roles);
     res.status(201).json(item);
     void ringFeatured("featured-changed"); // never throws
+    void pushNewFeatured(created.id, member.id, member.name, created.title); // never throws
   },
 );
 
