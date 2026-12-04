@@ -170,6 +170,42 @@ export async function pushNewPost(
   }
 }
 
+/** A new Featured item: tell every active brother except the person who added it. */
+export async function pushNewFeatured(
+  itemId: string,
+  authorId: string,
+  authorName: string | null,
+  title: string,
+): Promise<void> {
+  try {
+    const targets = await db
+      .select(targetColumns)
+      .from(pushSubscriptions)
+      .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
+      .where(
+        and(
+          isNull(members.removedAt),
+          notPotentialNewMember, // they cannot see Featured
+          ne(members.id, authorId),
+        ),
+      );
+    await sendToTargets(
+      targets,
+      {
+        title: "New in Featured",
+        body: title
+          ? snippet(title)
+          : `${authorName ?? "A member"} added a picture`,
+        url: "/",
+        tag: `featured-${itemId}`,
+      },
+      "normal",
+    );
+  } catch (error) {
+    console.error("Push: could not send the featured notification", error);
+  }
+}
+
 /**
  * One message to one member, on every device they turned notifications on for. Returns how
  * many devices accepted it (0 when they have none or push is not set up). Used by the dues
