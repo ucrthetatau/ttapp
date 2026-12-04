@@ -54,3 +54,18 @@ export async function removeItem(id: string): Promise<RemoveResult> {
     return { ok: false, message: "Can't reach the server." };
   }
 }
+
+// PUT /api/featured/order: officers and admins. ids is every item, in the new order.
+export async function reorderItems(ids: string[]): Promise<RemoveResult> {
+  try {
+    const res = await fetch("/api/featured/order", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, message: await readError(res) };
+  } catch {
+    return { ok: false, message: "Can't reach the server." };
+  }
+}

@@ -11,6 +11,7 @@ import {
 } from "../components/icons.tsx";
 import { Skeleton } from "../components/Skeleton.tsx";
 import FeaturedForm from "./FeaturedForm.tsx";
+import ReorderForm from "./ReorderForm.tsx";
 import ImageViewer from "./ImageViewer.tsx";
 import { useFeaturedDoorbell } from "./useFeaturedDoorbell.ts";
 
@@ -242,7 +243,7 @@ function Carousel({
   );
 }
 
-type Dialog = { item: FeaturedItem | null } | null;
+type Dialog = { item: FeaturedItem | null } | "reorder" | null;
 
 // "Featured": the first thing on Home. A carousel: one card at a time that you swipe through: links and pictures
 // members want everyone to see right now. Anyone can add one (members once a week; the backend
@@ -263,14 +264,25 @@ export default function FeaturedSection() {
           Featured
         </h2>
         {state.status === "loaded" && (
-          <button
-            type="button"
-            onClick={() => setDialog({ item: null })}
-            className="btn-small gap-1.5"
-          >
-            <PlusIcon className="h-4 w-4" />
-            Add
-          </button>
+          <div className="flex items-center gap-2">
+            {state.data.canReorder && items.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setDialog("reorder")}
+                className="btn-small"
+              >
+                Reorder
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setDialog({ item: null })}
+              className="btn-small gap-1.5"
+            >
+              <PlusIcon className="h-4 w-4" />
+              Add
+            </button>
+          </div>
         )}
       </div>
 
@@ -299,7 +311,16 @@ export default function FeaturedSection() {
         title="Featured"
         onClose={() => setDialog(null)}
       >
-        {dialog && (
+        {dialog === "reorder" && (
+          <ReorderForm
+            items={items}
+            onDone={() => {
+              setDialog(null);
+              reload();
+            }}
+          />
+        )}
+        {dialog && dialog !== "reorder" && (
           <FeaturedForm
             // A new key per item, so one item's typing never carries over to another.
             key={dialog.item?.id ?? "new"}

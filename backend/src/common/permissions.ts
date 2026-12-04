@@ -23,6 +23,7 @@ export type Action =
   | "driveLinks.manage"
   | "featured.removeAny" // take down anyone's featured item
   | "featured.unlimited" // add without the one-a-week limit
+  | "featured.reorder" // change the order of the featured items
   | "dashboard.manage" // choose the sheets and calendars the dashboard reads
   | "votes.open"
   | "votes.close"
@@ -57,6 +58,7 @@ const officerActions: Action[] = [
   "driveLinks.manage",
   "featured.removeAny",
   "featured.unlimited",
+  "featured.reorder",
   "dashboard.manage",
   "posts.deleteAny",
 ];

@@ -413,6 +413,8 @@ export const featuredItems = pgTable(
     url: text("url"), // links only
     imageData: bytea("image_data"),
     imageType: text("image_type"), // "image/jpeg", "image/png" or "image/webp"
+    // Where it sits in the row: lowest first. New items go to the back; officers can reorder.
+    position: integer("position").notNull().default(0),
     editedAt: timestamp("edited_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: createdAt(),

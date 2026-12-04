@@ -1,6 +1,6 @@
 import { FEATURED_MAX } from "@ttapp/shared";
 import type { FeaturedItem, FeaturedResponse, Role } from "@ttapp/shared";
-import { and, asc, count, eq, gt, isNull, min, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNull, max, min, sql } from "drizzle-orm";
 import { Router } from "express";
 import type { Response } from "express";
 import { z } from "zod";
@@ -93,8 +93,7 @@ async function liveCount(reader: Pick<typeof db, "select">): Promise<number> {
   return row?.n ?? 0;
 }
 
-// GET /api/featured: the items in the order they were added (a queue: the first one added is the
-// first card, later ones follow), and when the caller may add another. There are never more
+// GET /api/featured: the items in the order officers set (new ones join the back), and when the caller may add another. There are never more
 // than FEATURED_MAX.
 featuredRouter.get(
   "/",
@@ -106,7 +105,7 @@ featuredRouter.get(
       .select(listColumns)
       .from(featuredItems)
       .where(isNull(featuredItems.deletedAt))
-      .orderBy(asc(featuredItems.createdAt))
+      .orderBy(asc(featuredItems.position), asc(featuredItems.createdAt))
       .limit(FEATURED_MAX);
     const wait = can(roles, "featured.unlimited")
       ? null
@@ -116,6 +115,7 @@ featuredRouter.get(
       // A date already in the past means "now".
       nextAddAt:
         wait && wait.getTime() > Date.now() ? wait.toISOString() : null,
+      canReorder: can(roles, "featured.reorder"),
     };
     res.json(body);
   },
@@ -244,9 +244,14 @@ featuredRouter.post(
         const wait = await nextAddAt(tx, member.id);
         if (wait && wait.getTime() > Date.now()) return wait;
       }
+      const [last] = await tx
+        .select({ top: max(featuredItems.position) })
+        .from(featuredItems)
+        .where(isNull(featuredItems.deletedAt));
       const [row] = await tx
         .insert(featuredItems)
         .values({
+          position: (last?.top ?? 0) + 1, // the back of the row
           createdBy: member.id,
           kind: body.kind,
           title: body.title,
@@ -306,6 +311,53 @@ const editBody = z
       error: "Nothing to change",
     },
   );
+
+const orderBody = z.object({ ids: z.array(z.uuid()).max(FEATURED_MAX) });
+
+// PUT /api/featured/order: officers and admins set the order. The list must name exactly the
+// items that are up right now (so a stale screen cannot drop or resurrect one).
+featuredRouter.put(
+  "/order",
+  requireLogin,
+  requirePermission("featured.reorder"),
+  validateBody(orderBody),
+  async (req, res) => {
+    const { ids } = req.body as z.infer<typeof orderBody>;
+    const ok = await db.transaction(async (tx) => {
+      // The same lock as adding, so an add cannot slip in between the check and the writes.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext('featured-add'))`,
+      );
+      const live = await tx
+        .select({ id: featuredItems.id })
+        .from(featuredItems)
+        .where(isNull(featuredItems.deletedAt));
+      const liveIds = new Set(live.map((row) => row.id));
+      if (
+        new Set(ids).size !== ids.length ||
+        ids.length !== liveIds.size ||
+        !ids.every((id) => liveIds.has(id))
+      ) {
+        return false;
+      }
+      for (const [index, id] of ids.entries()) {
+        await tx
+          .update(featuredItems)
+          .set({ position: index + 1 })
+          .where(eq(featuredItems.id, id));
+      }
+      return true;
+    });
+    if (!ok) {
+      res.status(409).json({
+        error: "Featured changed while you were reordering. Try again.",
+      });
+      return;
+    }
+    res.status(204).end();
+    void ringFeatured("featured-changed");
+  },
+);
 
 // PATCH /api/featured/:id: edits your own item.
 featuredRouter.patch(
