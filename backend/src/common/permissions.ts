@@ -49,7 +49,11 @@ const memberActions: Action[] = [
 
 // A Potential New Member is not a brother: this short list is ALL they get. A new brother
 // feature goes in memberActions and never reaches them unless it is added here on purpose.
-const pnmActions: Action[] = ["events.view", "featured.view", "studyRooms.view"];
+const pnmActions: Action[] = [
+  "events.view",
+  "featured.view",
+  "studyRooms.view",
+];
 
 const officerActions: Action[] = [
   "members.manage",
