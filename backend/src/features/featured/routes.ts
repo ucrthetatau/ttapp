@@ -1,8 +1,7 @@
 import { FEATURED_MAX } from "@ttapp/shared";
 import type { FeaturedItem, FeaturedResponse, Role } from "@ttapp/shared";
-import { and, asc, count, eq, gt, isNull, max, min, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, max, sql } from "drizzle-orm";
 import { Router } from "express";
-import type { Response } from "express";
 import { z } from "zod";
 import { requireLogin } from "../../common/auth.ts";
 import { db } from "../../common/db/client.ts";
@@ -19,7 +18,6 @@ export const featuredRouter = Router();
 
 const FULL_MESSAGE =
   "Featured is full. It holds 5 items; once one is removed, you can add yours.";
-const WEEK = sql`interval '7 days'`;
 
 // What a list row needs. The picture bytes are never selected here (they are big): only
 // whether there is one.
@@ -64,26 +62,6 @@ function toItem(row: Row, memberId: string, roles: Role[]): FeaturedItem {
   };
 }
 
-// When this member may add their next item: a week after their newest add in the last 7 days
-// (deleted ones count too), or null if they may add now. A member gets one new item per rolling
-// 7 days.
-async function nextAddAt(
-  reader: Pick<typeof db, "select">,
-  memberId: string,
-): Promise<Date | null> {
-  const [row] = await reader
-    .select({ first: min(featuredItems.createdAt) })
-    .from(featuredItems)
-    .where(
-      and(
-        eq(featuredItems.createdBy, memberId),
-        gt(featuredItems.createdAt, sql`now() - ${WEEK}`),
-      ),
-    );
-  if (!row?.first) return null;
-  return new Date(row.first.getTime() + 7 * 24 * 60 * 60 * 1000);
-}
-
 // How many items are up right now (removed ones do not count).
 async function liveCount(reader: Pick<typeof db, "select">): Promise<number> {
   const [row] = await reader
@@ -93,7 +71,7 @@ async function liveCount(reader: Pick<typeof db, "select">): Promise<number> {
   return row?.n ?? 0;
 }
 
-// GET /api/featured: the items in the order officers set (new ones join the back), and when the caller may add another. There are never more
+// GET /api/featured: the items in the order officers set (new ones join the back), and whether the caller may add. There are never more
 // than FEATURED_MAX.
 featuredRouter.get(
   "/",
@@ -107,14 +85,9 @@ featuredRouter.get(
       .where(isNull(featuredItems.deletedAt))
       .orderBy(asc(featuredItems.position), asc(featuredItems.createdAt))
       .limit(FEATURED_MAX);
-    const wait = can(roles, "featured.unlimited")
-      ? null
-      : await nextAddAt(db, member.id);
     const body: FeaturedResponse = {
       items: rows.map((row) => toItem(row, member.id, roles)),
-      // A date already in the past means "now".
-      nextAddAt:
-        wait && wait.getTime() > Date.now() ? wait.toISOString() : null,
+      canAdd: can(roles, "featured.add"),
       canReorder: can(roles, "featured.reorder"),
     };
     res.json(body);
@@ -204,7 +177,7 @@ const addBody = z.discriminatedUnion("kind", [
 const BAD_PICTURE = "Use a JPEG, PNG or WebP picture under 800 KB";
 
 // POST /api/featured: adds an item. Featured holds at most FEATURED_MAX items, for everyone.
-// Members get one a week; officers and admins have no weekly limit.
+// There is no per-member limit.
 featuredRouter.post(
   "/",
   requireLogin,
@@ -213,14 +186,12 @@ featuredRouter.post(
   async (req, res) => {
     const { member, roles } = req.auth!;
     const body = req.body as z.infer<typeof addBody>;
-    const unlimited = can(roles, "featured.unlimited");
 
     // Check first, cheaply, so a refused add does not trigger a page fetch.
     if ((await liveCount(db)) >= FEATURED_MAX) {
       res.status(409).json({ error: FULL_MESSAGE });
       return;
     }
-    if (!unlimited && (await refuseIfLimited(res, db, member.id))) return;
 
     let image: StoredImage | null = null;
     if (body.image !== undefined) {
@@ -240,10 +211,6 @@ featuredRouter.post(
         sql`select pg_advisory_xact_lock(hashtext('featured-add'))`,
       );
       if ((await liveCount(tx)) >= FEATURED_MAX) return "full" as const;
-      if (!unlimited) {
-        const wait = await nextAddAt(tx, member.id);
-        if (wait && wait.getTime() > Date.now()) return wait;
-      }
       const [last] = await tx
         .select({ top: max(featuredItems.position) })
         .from(featuredItems)
@@ -267,33 +234,12 @@ featuredRouter.post(
       res.status(409).json({ error: FULL_MESSAGE });
       return;
     }
-    if (created instanceof Date) {
-      res.status(429).json({
-        error: "You can add one featured item a week",
-        nextAddAt: created.toISOString(),
-      });
-      return;
-    }
     const item: FeaturedItem = toItem(created, member.id, roles);
     res.status(201).json(item);
     void ringFeatured("featured-changed"); // never throws
     void pushNewFeatured(created.id, member.id, member.name, created.title); // never throws
   },
 );
-
-async function refuseIfLimited(
-  res: Response,
-  reader: Pick<typeof db, "select">,
-  memberId: string,
-): Promise<boolean> {
-  const wait = await nextAddAt(reader, memberId);
-  if (!wait || wait.getTime() <= Date.now()) return false;
-  res.status(429).json({
-    error: "You can add one featured item a week",
-    nextAddAt: wait.toISOString(),
-  });
-  return true;
-}
 
 // What an edit may change. For a link: the title, the address, and the cover (a new picture, or
 // null to remove it). For an image: the title and the picture. Changing a link's address without
@@ -444,7 +390,7 @@ featuredRouter.patch(
 );
 
 // DELETE /api/featured/:id: takes an item down. Whoever added it, and officers and admins.
-// The row stays (so it still counts toward the weekly limit) but the picture is erased.
+// The row stays but the picture is erased.
 featuredRouter.delete(
   "/:id",
   requireLogin,

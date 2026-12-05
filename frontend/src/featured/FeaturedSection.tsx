@@ -246,8 +246,7 @@ function Carousel({
 type Dialog = { item: FeaturedItem | null } | "reorder" | null;
 
 // "Featured": the first thing on Home. A carousel: one card at a time that you swipe through: links and pictures
-// members want everyone to see right now. Anyone can add one (members once a week; the backend
-// counts); the owner edits or removes theirs, and officers can remove any. It reloads by itself
+// members want everyone to see right now. Brothers can add (no weekly limit); the owner edits or removes theirs, and officers can remove any. It reloads by itself
 // when the featured doorbell rings.
 export default function FeaturedSection() {
   const { state, reload } = useCard<FeaturedResponse>("/api/featured");
@@ -274,14 +273,16 @@ export default function FeaturedSection() {
                 Reorder
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setDialog({ item: null })}
-              className="btn-small gap-1.5"
-            >
-              <PlusIcon className="h-4 w-4" />
-              Add
-            </button>
+            {state.data.canAdd && (
+              <button
+                type="button"
+                onClick={() => setDialog({ item: null })}
+                className="btn-small gap-1.5"
+              >
+                <PlusIcon className="h-4 w-4" />
+                Add
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -294,8 +295,8 @@ export default function FeaturedSection() {
       )}
       {state.status === "loaded" && items.length === 0 && (
         <p className="panel text-[17px] text-ink/70">
-          Nothing featured right now. Add a link or picture everyone needs to
-          see.
+          Nothing featured right now.
+          {state.data.canAdd && " Add a link or picture everyone needs to see."}
         </p>
       )}
       {items.length > 0 && (
@@ -325,7 +326,6 @@ export default function FeaturedSection() {
             // A new key per item, so one item's typing never carries over to another.
             key={dialog.item?.id ?? "new"}
             item={dialog.item}
-            nextAddAt={state.status === "loaded" ? state.data.nextAddAt : null}
             full={items.length >= FEATURED_MAX}
             onDone={() => {
               setDialog(null);

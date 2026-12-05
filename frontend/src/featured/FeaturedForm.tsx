@@ -14,26 +14,15 @@ type Picture =
 
 const input = "field rounded-2xl border-transparent disabled:opacity-60";
 
-// When the weekly limit ends, said the way people say it: "Sunday, Dec 7".
-function when(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 // The pop-up's content. With no item it adds one (a link or a picture); with an item it edits
 // it, and its owner can also take it down. An officer who is not the owner only sees the
 // remove button. The backend decides what is allowed; this only decides what to show.
 export default function FeaturedForm({
   item,
-  nextAddAt,
   full,
   onDone,
 }: {
   item: FeaturedItem | null;
-  nextAddAt: string | null;
   full: boolean;
   onDone: () => void;
 }) {
@@ -155,19 +144,6 @@ export default function FeaturedForm({
         <p className="text-[17px] text-ink">
           Featured is full. It holds {FEATURED_MAX} items, so once one is
           removed you can add yours.
-        </p>
-      </>
-    );
-  }
-
-  // A member who already added one this week sees when they can add the next.
-  if (!editing && nextAddAt) {
-    return (
-      <>
-        {heading}
-        <p className="text-[17px] text-ink">
-          You can add one item a week. Your next one is available{" "}
-          <span className="font-bold">{when(nextAddAt)}</span>.
         </p>
       </>
     );

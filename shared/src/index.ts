@@ -122,7 +122,7 @@ export type FeaturedItem = {
  */
 export type FeaturedResponse = {
   items: FeaturedItem[];
-  nextAddAt: string | null;
+  canAdd: boolean; // brothers; a Potential New Member only looks
   canReorder: boolean; // officers and admins
 };
 
