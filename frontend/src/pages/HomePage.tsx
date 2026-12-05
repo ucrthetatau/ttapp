@@ -8,7 +8,7 @@ import { isPotentialNewMember } from "../members/access.ts";
 
 // The dashboard: what a member needs at a glance. Each card loads on its own and shows its
 // own error, so one failing (Google being down, say) never blanks the page.
-// A Potential New Member sees a limited version: just the events calendar made for them. The
+// A Potential New Member sees a limited version: just Featured (look only) and the events calendar made for them. The
 // cards left out are not rendered at all, so the page never asks the backend for anything it
 // would refuse.
 export default function HomePage() {
@@ -33,7 +33,7 @@ export default function HomePage() {
           })}
         </p>
       </header>
-      {!limited && <FeaturedSection />}
+      <FeaturedSection />
       {!limited && <StandingCard />}
       <EventsCard />
       {!limited && <PostsCard />}

@@ -11,7 +11,7 @@
 // Who is asked is decided here, in the backend, from the database. The browser only ever
 // says "send me notifications"; it never chooses what it is sent.
 import type { PushPayload } from "@ttapp/shared";
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import webpush from "web-push";
 import { db } from "./db/client.ts";
 import { members, pushSubscriptions } from "./db/schema.ts";
@@ -185,7 +185,7 @@ export async function pushNewFeatured(
       .where(
         and(
           isNull(members.removedAt),
-          notPotentialNewMember, // they cannot see Featured
+          notPotentialNewMember, // they see Featured but are only told once, when it opened to them
           ne(members.id, authorId),
         ),
       );
@@ -225,4 +225,23 @@ export async function pushToMember(
     console.error("Push: could not send the reminder", error);
     return 0;
   }
+}
+
+/** One-time: tell every Potential New Member that Featured is now on their Home. */
+export async function pushFeaturedOpenedToPnm(): Promise<number> {
+  const targets = await db
+    .select(targetColumns)
+    .from(pushSubscriptions)
+    .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
+    .where(and(isNull(members.removedAt), sql`not (${notPotentialNewMember})`));
+  return sendToTargets(
+    targets,
+    {
+      title: "Featured is now on your Home",
+      body: "See what the chapter is featuring right now.",
+      url: "/",
+      tag: "featured-pnm-open",
+    },
+    "normal",
+  );
 }
