@@ -103,7 +103,11 @@ async function loadApplications(memberIds: string[]) {
  * news) than were saved also leaves one feed row saying how many. Connecting a sheet passes false,
  * so what a sheet already holds never counts as new.
  */
-async function saveRead(memberId: string, read: SheetRead, recordActivity = false) {
+async function saveRead(
+  memberId: string,
+  read: SheetRead,
+  recordActivity = false,
+) {
   const recentSince = addDays(pacificToday(), -1);
   await db.transaction(async (tx) => {
     const before = recordActivity
@@ -114,9 +118,13 @@ async function saveRead(memberId: string, read: SheetRead, recordActivity = fals
             .where(eq(internshipApplications.memberId, memberId))
         ).filter((row) => row.appliedOn >= recentSince).length
       : 0;
-    const after = read.applications.filter((a) => a.applied >= recentSince).length;
+    const after = read.applications.filter(
+      (a) => a.applied >= recentSince,
+    ).length;
     if (recordActivity && after > before) {
-      await tx.insert(internshipActivity).values({ memberId, count: after - before });
+      await tx
+        .insert(internshipActivity)
+        .values({ memberId, count: after - before });
     }
     await tx
       .delete(internshipApplications)
@@ -518,7 +526,10 @@ internshipsRouter.get(
         email: members.email,
       })
       .from(internshipActivity)
-      .innerJoin(internshipTrackers, eq(internshipTrackers.memberId, internshipActivity.memberId))
+      .innerJoin(
+        internshipTrackers,
+        eq(internshipTrackers.memberId, internshipActivity.memberId),
+      )
       .innerJoin(members, eq(members.id, internshipActivity.memberId))
       .where(
         and(
@@ -534,9 +545,15 @@ internshipsRouter.get(
     const body: FeedResponse = {
       activity: latest
         ? {
-            name: latest.memberId === member.id ? "You" : displayName(latest.name, latest.email),
+            name:
+              latest.memberId === member.id
+                ? "You"
+                : displayName(latest.name, latest.email),
             count: latest.count,
-            ageSeconds: Math.max(0, Math.round((Date.now() - latest.at.getTime()) / 1000)),
+            ageSeconds: Math.max(
+              0,
+              Math.round((Date.now() - latest.at.getTime()) / 1000),
+            ),
           }
         : null,
     };

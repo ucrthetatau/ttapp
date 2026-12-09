@@ -28,6 +28,8 @@ export const connectSheet = (link: string) =>
 /** "Make my tracker": the app makes a sheet, shares it with you and connects it. */
 export const createSheet = () => send("POST", "/me/create-sheet");
 export const disconnectSheet = () => send("DELETE", "/me/sheet");
+export const setFeedVisibility = (show: boolean) =>
+  send("PUT", "/me/feed", { show });
 export const refreshSheet = () => send("POST", "/me/refresh");
 export const setGoal = (goal: number) => send("PUT", "/me/goal", { goal });
 /** Answer "share it with the chapter?" for a new stage. */

@@ -16,7 +16,9 @@ function agoText(seconds: number): string {
 // "12s ago", "5 min ago"; after that it says "applied today"; the server hides it at midnight
 // Pacific. It shows nothing at all when there is nothing to show.
 export default function FeedRow() {
-  const [feed, setFeed] = useState<{ data: FeedResponse; at: number } | null>(null);
+  const [feed, setFeed] = useState<{ data: FeedResponse; at: number } | null>(
+    null,
+  );
   const [, redraw] = useState(0);
 
   useEffect(() => {
@@ -50,9 +52,7 @@ export default function FeedRow() {
   const age = activity.ageSeconds + (Date.now() - feed.at) / 1000;
   const within = age < FIRST_HOUR_S;
   const what =
-    activity.count === 1
-      ? "an internship"
-      : `${activity.count} internships`;
+    activity.count === 1 ? "an internship" : `${activity.count} internships`;
   const verb = activity.name === "You" ? "just applied" : "just applied";
   const text = within
     ? `${activity.name} ${verb} to ${what}`
@@ -66,7 +66,10 @@ export default function FeedRow() {
       className="panel mt-4 flex min-h-11 items-center justify-between gap-3 py-2"
     >
       <span className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-ink">
-        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-gold-400" />
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 shrink-0 rounded-full bg-gold-400"
+        />
         <span className="truncate">{text}</span>
       </span>
       {within && (
