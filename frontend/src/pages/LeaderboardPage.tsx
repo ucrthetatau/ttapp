@@ -314,12 +314,17 @@ function YourTracker({
       ))}
 
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[34px] leading-none font-bold tracking-[-0.02em] text-ink tabular-nums">
-          {me.weekApplications}/{me.goal}
-          <span className="ml-1.5 text-[17px] font-semibold tracking-normal text-ink/70">
-            applied
-          </span>
-        </p>
+        <div>
+          <p className="text-[13px] font-semibold tracking-wide text-gold-400 uppercase">
+            Weekly goal
+          </p>
+          <p className="mt-1 text-[34px] leading-none font-bold tracking-[-0.02em] text-ink tabular-nums">
+            {me.weekApplications}/{me.goal}
+            <span className="ml-1.5 text-[17px] font-semibold tracking-normal text-ink/70">
+              applied this week
+            </span>
+          </p>
+        </div>
         {!editingGoal && (
           <button
             type="button"

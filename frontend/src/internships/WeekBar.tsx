@@ -1,5 +1,5 @@
-// This week's applications against the goal: one pill segment per application in the goal,
-// gold for each one sent. Goal is 1 to 25, so it stays a row of small pills.
+// This week's applications against the weekly goal: one line that fills gold as the week's
+// applications are sent, and is full when the goal is met.
 export default function WeekBar({
   done,
   goal,
@@ -7,18 +7,17 @@ export default function WeekBar({
   done: number;
   goal: number;
 }) {
+  const filled = Math.min(100, Math.round((done / goal) * 100));
   return (
     <div
       role="img"
       aria-label={`${done} of ${goal} applications this week`}
-      className="flex gap-1"
+      className="h-2 overflow-hidden rounded-full bg-ink/15"
     >
-      {Array.from({ length: goal }, (_, i) => (
-        <span
-          key={i}
-          className={`h-2 flex-1 rounded-full ${i < done ? "bg-gold-400" : "bg-ink/15"}`}
-        />
-      ))}
+      <div
+        className="h-full rounded-full bg-gold-400 transition-[width] duration-300"
+        style={{ width: `${filled}%` }}
+      />
     </div>
   );
 }
