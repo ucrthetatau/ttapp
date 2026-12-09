@@ -62,6 +62,14 @@ export type Win = {
   at: string;
 };
 
+/** The newest feed activity of today (Pacific), or null when there is none to show. */
+export type FeedActivity = {
+  name: string; // "You" for the signed-in member's own
+  count: number; // applications the app noticed in that read
+  ageSeconds: number; // when the app noticed, as seconds before this answer was made
+};
+export type FeedResponse = { activity: FeedActivity | null };
+
 /** Response from GET /api/internships/board. */
 export type BoardResponse = {
   entries: BoardEntry[]; // everyone on the board; the page sorts by the period it shows
@@ -92,6 +100,8 @@ export type MyInternships = {
   sheetUrl: string | null;
   headers: string[]; // the column titles the sheet needs
   goal: number;
+  /** Whether the member's new applications show in the feed row. */
+  showInFeed: boolean;
   lastSyncedAt: string | null;
   /** Why the last read failed (the saved numbers below are from before that). */
   syncError: string | null;
