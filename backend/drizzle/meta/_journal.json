@@ -155,6 +155,27 @@
       "when": 1796420901961,
       "tag": "0021_featured_position",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796811555478,
+      "tag": "0022_internship_tracker",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796812160353,
+      "tag": "0023_internship_owned_sheet",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796815083968,
+      "tag": "0024_internship_ring_announcements",
+      "breakpoints": true
     }
   ]
 }

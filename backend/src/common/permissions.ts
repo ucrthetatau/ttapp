@@ -12,6 +12,8 @@ export type Action =
   | "featured.add"
   | "featured.manageOwn" // edit and remove your own items
   | "studyRooms.view"
+  | "internships.view" // the Leaderboard page and Home card (brothers only)
+  | "internships.manageOwn" // connect your own sheet, set your goal, announce an offer
   | "posts.create"
   | "posts.edit" // your own posts
   | "posts.delete" // your own posts
@@ -40,6 +42,8 @@ const memberActions: Action[] = [
   "featured.add",
   "featured.manageOwn",
   "studyRooms.view",
+  "internships.view",
+  "internships.manageOwn",
   "posts.create",
   "posts.edit",
   "posts.delete",

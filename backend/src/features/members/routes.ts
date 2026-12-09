@@ -29,6 +29,9 @@ import {
   members,
   featuredItems,
   posts,
+  internshipApplications,
+  internshipWins,
+  internshipTrackers,
   pushSubscriptions,
   roles,
   rsvps,
@@ -39,6 +42,7 @@ import { ERASED_DOMAIN, isErased } from "../../common/erased.ts";
 import { can, requirePermission } from "../../common/permissions.ts";
 import { deleteSessionsForMember } from "../../common/sessions.ts";
 import { validateBody } from "../../common/validate.ts";
+import { deleteOwnedSheet } from "../internships/template.ts";
 import {
   MAX_EMAIL_LENGTH,
   addOrRestoreMember,
@@ -531,6 +535,7 @@ membersRouter.post(
       return;
     }
 
+    const ownedSheets: string[] = [];
     const outcome = await db.transaction(async (tx) => {
       // Locking the row stops a restore and an erase from both going through.
       const [target] = await tx
@@ -551,6 +556,27 @@ membersRouter.post(
         .delete(pushSubscriptions)
         .where(eq(pushSubscriptions.memberId, target.id));
       await tx.delete(memberRoles).where(eq(memberRoles.memberId, target.id));
+      // Their internship tracker is personal data too: the link and the dates go with them,
+      // and so does a sheet the app's robot account made for them (deleted after this commits).
+      const owned = await tx
+        .select({ sheetId: internshipTrackers.sheetId })
+        .from(internshipTrackers)
+        .where(
+          and(
+            eq(internshipTrackers.memberId, target.id),
+            eq(internshipTrackers.ownedByApp, true),
+          ),
+        );
+      ownedSheets.push(...owned.map((row) => row.sheetId));
+      await tx
+        .delete(internshipApplications)
+        .where(eq(internshipApplications.memberId, target.id));
+      await tx
+        .delete(internshipWins)
+        .where(eq(internshipWins.memberId, target.id));
+      await tx
+        .delete(internshipTrackers)
+        .where(eq(internshipTrackers.memberId, target.id));
       if (await hasHistory(tx, target.id)) {
         await tx
           .update(members)
@@ -567,6 +593,10 @@ membersRouter.post(
       return "done" as const;
     });
 
+    // The erase went through, so the sheets the app made for them can go too (never throws).
+    if (outcome === "done") {
+      for (const sheetId of ownedSheets) void deleteOwnedSheet(sheetId);
+    }
     if (outcome === "missing") {
       res.status(404).json({ error: "Member not found" });
     } else if (outcome === "not_removed") {

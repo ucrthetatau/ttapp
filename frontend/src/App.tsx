@@ -8,6 +8,7 @@ import HomePage from "./pages/HomePage.tsx";
 import { VOTING_ONLY } from "./features.ts";
 import DashboardSetupPage from "./pages/DashboardSetupPage.tsx";
 import MembersPage from "./pages/MembersPage.tsx";
+import LeaderboardPage from "./pages/LeaderboardPage.tsx";
 import ProductivityPage from "./pages/ProductivityPage.tsx";
 import SignInPage from "./pages/SignInPage.tsx";
 import VotesPage from "./pages/VotesPage.tsx";
@@ -65,6 +66,10 @@ export default function App() {
             {/* Only voting is shown: the other screens lead to Votes. */}
             <Route path="/" element={<Navigate to="/votes" replace />} />
             <Route path="/posts" element={<Navigate to="/votes" replace />} />
+            <Route
+              path="/leaderboard"
+              element={<Navigate to="/votes" replace />}
+            />
             <Route path="/links" element={<Navigate to="/votes" replace />} />
             <Route
               path="/productivity"
@@ -94,6 +99,14 @@ export default function App() {
             <Route path="/productivity" element={<ProductivityPage />} />
           </>
         )}
+        <Route
+          path="/leaderboard"
+          element={
+            <BrotherOnly>
+              <LeaderboardPage />
+            </BrotherOnly>
+          }
+        />
         <Route
           path="/votes"
           element={

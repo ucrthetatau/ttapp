@@ -444,3 +444,93 @@ export const featuredItems = pgTable(
     index("featured_items_by_member").on(t.createdBy, t.createdAt),
   ],
 ).enableRLS();
+
+// A member's internship tracker: the Google Sheet they keep their applications in. The sheet
+// is the source of truth; we only save the link and a derived copy of the dates (see
+// internship_applications). One per member.
+export const internshipTrackers = pgTable(
+  "internship_trackers",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id),
+    // Only the file and tab numbers are kept, never the pasted address.
+    sheetId: text("sheet_id").notNull(),
+    sheetGid: integer("sheet_gid").notNull(),
+    // True when the app's robot account made and owns the sheet (the "Make my tracker" button);
+    // such a sheet is deleted when the member is erased.
+    ownedByApp: boolean("owned_by_app").notNull().default(false),
+    // Applications a week they aim for; a week meeting it extends their streak.
+    weeklyGoal: integer("weekly_goal").notNull().default(3),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    // Why the last read failed; null when it worked. The saved rows are from the last good read.
+    lastError: text("last_error"),
+    // Rows left out of the last read and why (row number and reason, never the company).
+    skipped: jsonb("skipped")
+      .$type<{ row: number; reason: string }[]>()
+      .notNull()
+      .default([]),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("internship_trackers_one_per_member").on(t.memberId),
+    check("internship_trackers_goal", sql`${t.weeklyGoal} between 1 and 25`),
+  ],
+).enableRLS();
+
+// The copy of a member's sheet we keep: one row per application with the date it reached each
+// stage. Replaced as a whole every time their sheet is read. There is deliberately no company
+// or role column: those stay in the member's own sheet.
+export const internshipApplications = pgTable(
+  "internship_applications",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id),
+    appliedOn: date("applied_on", { mode: "string" }).notNull(),
+    assessmentOn: date("assessment_on", { mode: "string" }),
+    interviewOn: date("interview_on", { mode: "string" }),
+    offerOn: date("offer_on", { mode: "string" }),
+  },
+  (t) => [index("internship_applications_by_member").on(t.memberId)],
+).enableRLS();
+
+// One row per week whose ring winners have been told by push. The row is inserted first, and
+// only the request that inserted it sends, so a week is announced at most once.
+export const internshipRingAnnouncements = pgTable(
+  "internship_ring_announcements",
+  {
+    weekStart: date("week_start", { mode: "string" }).primaryKey(),
+    sentAt: createdAt(),
+  },
+).enableRLS();
+
+// A win: a new online assessment, interview or offer the member's sheet showed. The tracker
+// asks "share it with the chapter?"; either answer is saved here so they are not asked again.
+// shared = true puts it in the Wins feed (name and stage only, never the company). stage_count
+// is how many applications had reached that stage at the time, so the next win for the same
+// stage is a higher count. A baseline row (shared = false) is saved when a sheet is first
+// connected, so old dates are not offered as news.
+export const internshipWins = pgTable(
+  "internship_wins",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id),
+    stage: text("stage").notNull(), // "assessment" | "interview" | "offer"
+    stageCount: integer("stage_count").notNull(),
+    shared: boolean("shared").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "internship_wins_stage",
+      sql`${t.stage} in ('assessment', 'interview', 'offer')`,
+    ),
+    index("internship_wins_by_member").on(t.memberId, t.stage),
+    index("internship_wins_by_time").on(t.createdAt),
+  ],
+).enableRLS();
