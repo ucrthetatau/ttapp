@@ -21,6 +21,8 @@ async function send(method: string, path: string, body?: unknown): Promise<Resul
 
 // Each answers with your tracker as it is afterwards.
 export const connectSheet = (link: string) => send("PUT", "/me/sheet", { link });
+/** "Make my tracker": the app makes a sheet, shares it with you and connects it. */
+export const createSheet = () => send("POST", "/me/create-sheet");
 export const disconnectSheet = () => send("DELETE", "/me/sheet");
 export const refreshSheet = () => send("POST", "/me/refresh");
 export const setGoal = (goal: number) => send("PUT", "/me/goal", { goal });

@@ -1,0 +1,1 @@
+ALTER TABLE "internship_trackers" ADD COLUMN "owned_by_app" boolean DEFAULT false NOT NULL;

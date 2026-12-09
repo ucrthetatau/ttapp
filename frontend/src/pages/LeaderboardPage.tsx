@@ -8,6 +8,7 @@ import { useCard } from "../dashboard/useCard.ts";
 import {
   answerWin,
   connectSheet,
+  createSheet,
   disconnectSheet,
   refreshSheet,
   setGoal,
@@ -49,8 +50,10 @@ function Step({
   );
 }
 
-// The three setup steps. The first two are things the app cannot see happen, so they are ticked
-// by the member (and remembered on this phone); the third is done when the sheet connects.
+// Setup. The main path is one tap: the app makes a sheet, shares it with you and connects it.
+// "I already have a sheet" keeps the three manual steps: make a copy, share it with the app,
+// paste the link. The first two are things the app cannot see happen, so the member ticks them
+// (remembered on this phone); the third is done when the sheet connects.
 function SetupSteps({
   me,
   onDone,
@@ -58,9 +61,11 @@ function SetupSteps({
   me: MyInternships;
   onDone: (result: Result) => void;
 }) {
+  const canMake = me.canCreate && !me.connected;
+  const [manual, setManual] = useState(!canMake);
   const [progress, setProgress] = useState(readSetup);
   const [link, setLink] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"make" | "connect" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
@@ -80,11 +85,11 @@ function SetupSteps({
     }
   }
 
-  async function connect() {
-    setBusy(true);
+  async function run(kind: "make" | "connect", action: () => Promise<Result>) {
+    setBusy(kind);
     setError(null);
-    const result = await connectSheet(link.trim());
-    setBusy(false);
+    const result = await action();
+    setBusy(null);
     if (result.ok) {
       setLink("");
       update({ copied: true, shared: true });
@@ -96,78 +101,105 @@ function SetupSteps({
 
   return (
     <div className="space-y-4">
-      <ol className="space-y-4">
-        <Step n={1} done={progress.copied}>
-          <p className="font-bold">Make your copy of the template</p>
-          {me.templateUrl ? (
-            <a
-              href={me.templateUrl}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => update({ ...progress, copied: true })}
-              className="font-semibold text-gold-400 underline underline-offset-2"
-            >
-              Make a copy
-            </a>
-          ) : (
-            <p className="text-ink/70">
-              Make a sheet with these column titles: {me.headers.join(", ")}.
-            </p>
-          )}
-        </Step>
-        <Step n={2} done={progress.shared}>
-          <p className="font-bold">Share it with the app as a Viewer</p>
-          {me.serviceAccountEmail ? (
-            <div className="mt-1.5 flex items-center gap-2">
-              <code className="min-w-0 flex-1 rounded-xl bg-black/25 px-3 py-2 text-[13px] break-all">
-                {me.serviceAccountEmail}
-              </code>
-              <button
-                type="button"
-                onClick={() => {
-                  void copyAddress();
-                  update({ ...progress, shared: true });
-                }}
-                className="btn-small shrink-0"
-              >
-                {copiedAddress ? "Copied" : "Copy"}
-              </button>
-            </div>
-          ) : (
-            <p className="text-ink/70">
-              The app's address isn't set up on this server yet.
-            </p>
-          )}
-        </Step>
-        <Step n={3} done={false}>
-          <p className="font-bold">Paste your sheet's link</p>
-          <p className="text-ink/70">Open the tab, then copy the address bar.</p>
-        </Step>
-      </ol>
-      <input
-        value={link}
-        onChange={(event) => setLink(event.target.value)}
-        placeholder="https://docs.google.com/spreadsheets/d/…"
-        aria-label="Link to your sheet"
-        className="field rounded-2xl border-transparent"
-        inputMode="url"
-      />
-      <button
-        type="button"
-        onClick={() => void connect()}
-        disabled={busy || link.trim() === ""}
-        className="btn-main min-h-11 w-full"
-      >
-        {busy ? "Checking your sheet…" : "Connect sheet"}
-      </button>
+      {canMake && (
+        <>
+          <button
+            type="button"
+            onClick={() => void run("make", createSheet)}
+            disabled={busy !== null}
+            className="btn-main min-h-11 w-full"
+          >
+            {busy === "make" ? "Making your sheet…" : "Make my tracker"}
+          </button>
+          <p className="text-[13px] text-ink/70">
+            We make a Google Sheet, share it with you by email and connect it.
+            The app only reads the dates; your company and role stay in the
+            sheet, which only you and the app's account can open.
+          </p>
+          <button
+            type="button"
+            aria-expanded={manual}
+            onClick={() => setManual((open) => !open)}
+            className="min-h-11 text-[15px] font-semibold text-gold-400 underline underline-offset-2"
+          >
+            I already have a sheet
+          </button>
+        </>
+      )}
+
+      {manual && (
+        <>
+          <ol className="space-y-4">
+            <Step n={1} done={progress.copied}>
+              <p className="font-bold">Make your copy of the template</p>
+              {me.templateUrl ? (
+                <a
+                  href={me.templateUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => update({ ...progress, copied: true })}
+                  className="font-semibold text-gold-400 underline underline-offset-2"
+                >
+                  Make a copy
+                </a>
+              ) : (
+                <p className="text-ink/70">
+                  Make a sheet with these column titles: {me.headers.join(", ")}.
+                </p>
+              )}
+            </Step>
+            <Step n={2} done={progress.shared}>
+              <p className="font-bold">Share it with the app as a Viewer</p>
+              {me.serviceAccountEmail ? (
+                <div className="mt-1.5 flex items-center gap-2">
+                  <code className="min-w-0 flex-1 rounded-xl bg-black/25 px-3 py-2 text-[13px] break-all">
+                    {me.serviceAccountEmail}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void copyAddress();
+                      update({ ...progress, shared: true });
+                    }}
+                    className="btn-small shrink-0"
+                  >
+                    {copiedAddress ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              ) : (
+                <p className="text-ink/70">
+                  The app's address isn't set up on this server yet.
+                </p>
+              )}
+            </Step>
+            <Step n={3} done={false}>
+              <p className="font-bold">Paste your sheet's link</p>
+              <p className="text-ink/70">Open the tab, then copy the address bar.</p>
+            </Step>
+          </ol>
+          <input
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+            placeholder="https://docs.google.com/spreadsheets/d/…"
+            aria-label="Link to your sheet"
+            className="field rounded-2xl border-transparent"
+            inputMode="url"
+          />
+          <button
+            type="button"
+            onClick={() => void run("connect", () => connectSheet(link.trim()))}
+            disabled={busy !== null || link.trim() === ""}
+            className={`${canMake ? "btn-soft" : "btn-main"} min-h-11 w-full`}
+          >
+            {busy === "connect" ? "Checking your sheet…" : "Connect sheet"}
+          </button>
+        </>
+      )}
       {error && (
         <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
-      <p className="text-[13px] text-ink/70">
-        Only the dates are read. Your company and role stay in your sheet.
-      </p>
     </div>
   );
 }

@@ -458,6 +458,9 @@ export const internshipTrackers = pgTable(
     // Only the file and tab numbers are kept, never the pasted address.
     sheetId: text("sheet_id").notNull(),
     sheetGid: integer("sheet_gid").notNull(),
+    // True when the app's robot account made and owns the sheet (the "Make my tracker" button);
+    // such a sheet is deleted when the member is erased.
+    ownedByApp: boolean("owned_by_app").notNull().default(false),
     // Applications a week they aim for; a week meeting it extends their streak.
     weeklyGoal: integer("weekly_goal").notNull().default(3),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),

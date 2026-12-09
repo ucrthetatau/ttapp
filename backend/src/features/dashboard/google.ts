@@ -111,3 +111,57 @@ export function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 export function clearGoogleCache() {
   cache.clear();
 }
+
+// ---------------------------------------------------------------------------------------
+// Google Drive: making copies of the internship template (Leaderboard "Make my tracker")
+// ---------------------------------------------------------------------------------------
+// Drive needs a wider permission than reading sheets, so it gets its own token (the dashboard
+// token above never carries it). The robot only ever touches files it made itself and the
+// template officers shared with it.
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+let driveAuth: GoogleAuth | undefined;
+
+/** Call the Drive API as the chapter's robot account. Returns the JSON answer (null if none). */
+export async function googleDrive(
+  method: "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<unknown> {
+  const account = load();
+  if (!account) {
+    throw new GoogleError("Google isn't set up on the server yet", "not_set_up");
+  }
+  driveAuth ??= new GoogleAuth({ credentials: account.key, scopes: [DRIVE_SCOPE] });
+  let res: Response;
+  try {
+    const token = await driveAuth.getAccessToken();
+    res = await fetch(`https://www.googleapis.com/drive/v3${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    console.error(
+      "Google Drive request failed:",
+      error instanceof Error ? error.name : "unknown",
+    );
+    throw new GoogleError("Couldn't reach Google", "failed");
+  }
+  if (res.status === 403 || res.status === 404) {
+    // Never the response body: it can name files. The status is enough to debug.
+    console.error(`Google Drive answered ${res.status} for ${method} ${path.split("?")[0]}`);
+    throw new GoogleError(
+      "Google says this account can't use Drive for that. Check that the Drive API is on and the template is shared with the app's address",
+      "no_access",
+    );
+  }
+  if (!res.ok) {
+    console.error(`Google Drive answered ${res.status}`);
+    throw new GoogleError("Google had a problem. Try again", "failed");
+  }
+  return res.status === 204 ? null : res.json();
+}

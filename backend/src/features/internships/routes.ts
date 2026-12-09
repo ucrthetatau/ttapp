@@ -29,6 +29,7 @@ import { validateBody } from "../../common/validate.ts";
 import { GoogleError, serviceAccountEmail } from "../dashboard/google.ts";
 import { parseSheetLink, sheetUrl } from "../dashboard/sheets.ts";
 import { readInternshipSheet } from "./sheet.ts";
+import { makeTrackerSheet, templateId } from "./template.ts";
 import type { Application, SheetRead } from "./sheet.ts";
 import {
   countsByStage,
@@ -216,6 +217,8 @@ async function buildMe(memberId: string): Promise<MyInternships> {
     templateUrl: process.env.INTERNSHIP_TEMPLATE_URL?.startsWith("https://")
       ? process.env.INTERNSHIP_TEMPLATE_URL
       : null,
+    canCreate: templateId() !== null && serviceAccountEmail() !== null,
+    ownedByApp: tracker?.ownedByApp ?? false,
     sheetUrl: tracker ? sheetUrl(tracker.sheetId, tracker.sheetGid) : null,
     headers: Object.values(SHEET_HEADERS),
     goal,
@@ -314,6 +317,51 @@ internshipsRouter.put(
       });
     await saveRead(member.id, read);
     await saveBaseline(member.id);
+    res.json(await buildMe(member.id));
+  },
+);
+
+// POST /api/internships/me/create-sheet: "Make my tracker". The app's robot account copies the
+// template, shares the copy with your email as an editor, and connects it. Once per member: if
+// you already have a tracker, use Change sheet instead.
+internshipsRouter.post(
+  "/me/create-sheet",
+  requireLogin,
+  requirePermission("internships.manageOwn"),
+  async (req, res) => {
+    const { member } = req.auth!;
+    if (await getTracker(member.id)) {
+      res.status(409).json({ error: "You already have a tracker" });
+      return;
+    }
+    if (Date.now() - (lastAttempt.get(member.id) ?? 0) < MIN_GAP_MS) {
+      res.status(429).json({ error: "Wait a few seconds and try again" });
+      return;
+    }
+    lastAttempt.set(member.id, Date.now());
+    let made: { sheetId: string; gid: number };
+    try {
+      made = await makeTrackerSheet(member.email, member.name);
+    } catch (error) {
+      if (!(error instanceof GoogleError)) throw error;
+      console.error("Internships create-sheet:", error.reason);
+      res.status(502).json({
+        error:
+          "Couldn't make your sheet right now. Try again in a minute, or use \"I already have a sheet\"",
+      });
+      return;
+    }
+    await db
+      .insert(internshipTrackers)
+      .values({
+        memberId: member.id,
+        sheetId: made.sheetId,
+        sheetGid: made.gid,
+        ownedByApp: true,
+      })
+      .onConflictDoNothing({ target: internshipTrackers.memberId });
+    // The new sheet is empty; reading it just stamps the time and clears any old copy.
+    await saveRead(member.id, { applications: [], skipped: [] });
     res.json(await buildMe(member.id));
   },
 );

@@ -4,7 +4,6 @@ import SectionTitle from "../components/SectionTitle.tsx";
 import { Skeleton } from "../components/Skeleton.tsx";
 import { useCard } from "../dashboard/useCard.ts";
 import { weeksText } from "./format.ts";
-import { readSetup, stepsDone } from "./setup.ts";
 import WeekBar from "./WeekBar.tsx";
 
 // Home's "Your week": how many jobs you applied to this week against your goal, your rank, and
@@ -29,7 +28,6 @@ export default function YourWeekCard() {
       </p>
     );
   } else if (!state.data.connected) {
-    const done = stepsDone(readSetup());
     body = (
       <>
         <p className="text-lg font-bold text-ink">Start your tracker</p>
@@ -37,7 +35,7 @@ export default function YourWeekCard() {
           Count the jobs you apply to and see how the chapter is doing.
         </p>
         <p className="mt-3 text-[15px] font-semibold text-gold-400">
-          {done === 0 ? "3 quick steps" : `${done} of 3 steps done`}
+          {state.data.canCreate ? "One tap to set up" : "3 quick steps"}
         </p>
       </>
     );

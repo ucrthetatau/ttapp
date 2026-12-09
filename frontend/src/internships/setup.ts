@@ -21,6 +21,3 @@ export function saveSetup(progress: SetupProgress) {
     // Storage can be blocked; the steps simply don't stay ticked.
   }
 }
-
-/** How many of the 3 steps are done before the sheet is connected. */
-export const stepsDone = (p: SetupProgress) => (p.copied ? 1 : 0) + (p.shared ? 1 : 0);

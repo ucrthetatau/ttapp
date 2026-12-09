@@ -69,6 +69,10 @@ export type MyInternships = {
   serviceAccountEmail: string | null;
   /** A "Make a copy" link for the master template, if one is set up on the server. */
   templateUrl: string | null;
+  /** True when the app can make a tracker sheet for the member with one tap. */
+  canCreate: boolean;
+  /** The app made this sheet and shared it with the member (so it is theirs to edit). */
+  ownedByApp: boolean;
   sheetUrl: string | null;
   headers: string[]; // the column titles the sheet needs
   goal: number;
