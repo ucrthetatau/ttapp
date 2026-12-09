@@ -467,15 +467,15 @@ export const internshipTrackers = pgTable(
     // Why the last read failed; null when it worked. The saved rows are from the last good read.
     lastError: text("last_error"),
     // Rows left out of the last read and why (row number and reason, never the company).
-    skipped: jsonb("skipped").$type<{ row: number; reason: string }[]>().notNull().default([]),
+    skipped: jsonb("skipped")
+      .$type<{ row: number; reason: string }[]>()
+      .notNull()
+      .default([]),
     createdAt: createdAt(),
   },
   (t) => [
     unique("internship_trackers_one_per_member").on(t.memberId),
-    check(
-      "internship_trackers_goal",
-      sql`${t.weeklyGoal} between 1 and 25`,
-    ),
+    check("internship_trackers_goal", sql`${t.weeklyGoal} between 1 and 25`),
   ],
 ).enableRLS();
 
@@ -499,10 +499,13 @@ export const internshipApplications = pgTable(
 
 // One row per week whose ring winners have been told by push. The row is inserted first, and
 // only the request that inserted it sends, so a week is announced at most once.
-export const internshipRingAnnouncements = pgTable("internship_ring_announcements", {
-  weekStart: date("week_start", { mode: "string" }).primaryKey(),
-  sentAt: createdAt(),
-}).enableRLS();
+export const internshipRingAnnouncements = pgTable(
+  "internship_ring_announcements",
+  {
+    weekStart: date("week_start", { mode: "string" }).primaryKey(),
+    sentAt: createdAt(),
+  },
+).enableRLS();
 
 // A win: a new online assessment, interview or offer the member's sheet showed. The tracker
 // asks "share it with the chapter?"; either answer is saved here so they are not asked again.

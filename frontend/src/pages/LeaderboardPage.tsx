@@ -1,4 +1,9 @@
-import type { BoardBadge, BoardResponse, MyInternships, WinStage } from "@ttapp/shared";
+import type {
+  BoardBadge,
+  BoardResponse,
+  MyInternships,
+  WinStage,
+} from "@ttapp/shared";
 import { MAX_WEEKLY_GOAL } from "@ttapp/shared";
 import { useEffect, useState } from "react";
 import Avatar from "../components/Avatar.tsx";
@@ -17,7 +22,7 @@ import type { Result } from "../internships/api.ts";
 import { WIN_TEXT, appliedText, weeksText } from "../internships/format.ts";
 import { readSetup, saveSetup } from "../internships/setup.ts";
 import WeekBar from "../internships/WeekBar.tsx";
-import { ICONS } from "../internships/Milestones.tsx";
+import { ICONS } from "../internships/icons.tsx";
 import Wins from "../internships/Wins.tsx";
 import { timeAgo } from "../posts/time.ts";
 
@@ -123,7 +128,7 @@ function SetupSteps({
           </p>
           {/* "I already have a sheet" is hidden for now: set SHOW_OWN_SHEET to bring it back. */}
           {SHOW_OWN_SHEET && (
-          <button
+            <button
               type="button"
               aria-expanded={manual}
               onClick={() => setManual((open) => !open)}
@@ -131,7 +136,7 @@ function SetupSteps({
             >
               I already have a sheet
             </button>
-            )}
+          )}
         </>
       )}
 
@@ -152,7 +157,8 @@ function SetupSteps({
                 </a>
               ) : (
                 <p className="text-ink/70">
-                  Make a sheet with these column titles: {me.headers.join(", ")}.
+                  Make a sheet with these column titles: {me.headers.join(", ")}
+                  .
                 </p>
               )}
             </Step>
@@ -182,7 +188,9 @@ function SetupSteps({
             </Step>
             <Step n={3} done={false}>
               <p className="font-bold">Paste your sheet's link</p>
-              <p className="text-ink/70">Open the tab, then copy the address bar.</p>
+              <p className="text-ink/70">
+                Open the tab, then copy the address bar.
+              </p>
             </Step>
           </ol>
           <input
@@ -275,7 +283,9 @@ function YourTracker({
 
   const goalValue = Number(goalText);
   const goalValid =
-    Number.isInteger(goalValue) && goalValue >= 1 && goalValue <= MAX_WEEKLY_GOAL;
+    Number.isInteger(goalValue) &&
+    goalValue >= 1 &&
+    goalValue <= MAX_WEEKLY_GOAL;
 
   async function saveGoal() {
     setBusy("goal");
@@ -385,7 +395,8 @@ function YourTracker({
             onClick={() => setShowSkipped((open) => !open)}
             className="font-semibold text-gold-400 underline underline-offset-2"
           >
-            {me.skipped.length} {me.skipped.length === 1 ? "row was" : "rows were"} left out
+            {me.skipped.length}{" "}
+            {me.skipped.length === 1 ? "row was" : "rows were"} left out
           </button>
           {showSkipped && (
             <ul className="mt-2 space-y-1">
@@ -426,7 +437,12 @@ function YourTracker({
               {busy === "refresh" ? "Reading…" : "Refresh"}
             </button>
             {me.sheetUrl && (
-              <a href={me.sheetUrl} target="_blank" rel="noreferrer" className="btn-small">
+              <a
+                href={me.sheetUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-small"
+              >
                 Open my sheet
               </a>
             )}
@@ -501,14 +517,22 @@ function Board({ board }: { board: BoardResponse }) {
   const count = (e: BoardResponse["entries"][number]) =>
     period === "all" ? e.applied : e.weekApplied;
   const sorted = [...board.entries].sort(
-    (a, b) => count(b) - count(a) || b.applied - a.applied || a.name.localeCompare(b.name),
+    (a, b) =>
+      count(b) - count(a) ||
+      b.applied - a.applied ||
+      a.name.localeCompare(b.name),
   );
   // Ties share a rank within the board that is showing.
-  const rankOf = (value: number) => sorted.filter((e) => count(e) > value).length + 1;
+  const rankOf = (value: number) =>
+    sorted.filter((e) => count(e) > value).length + 1;
 
   return (
     <>
-      <div role="tablist" aria-label="Board" className="flex rounded-full bg-bar p-1">
+      <div
+        role="tablist"
+        aria-label="Board"
+        className="flex rounded-full bg-bar p-1"
+      >
         {(["week", "all"] as const).map((value) => (
           <button
             key={value}
@@ -574,7 +598,10 @@ function Board({ board }: { board: BoardResponse }) {
                     ) : (
                       <ul className="space-y-1.5">
                         {entry.badges.map((badge) => (
-                          <li key={badge.key} className="flex items-center gap-2">
+                          <li
+                            key={badge.key}
+                            className="flex items-center gap-2"
+                          >
                             <BadgeDot badge={badge} />
                             {badge.label}
                           </li>
@@ -583,7 +610,8 @@ function Board({ board }: { board: BoardResponse }) {
                     )}
                     {weeks.gold + weeks.silver + weeks.bronze > 0 && (
                       <p className="mt-2 text-ink/60">
-                        Past weeks: {weeks.gold} gold · {weeks.silver} silver · {weeks.bronze} bronze
+                        Past weeks: {weeks.gold} gold · {weeks.silver} silver ·{" "}
+                        {weeks.bronze} bronze
                       </p>
                     )}
                   </div>
@@ -626,7 +654,11 @@ export default function LeaderboardPage() {
       <SectionTitle>Your tracker</SectionTitle>
       <div className="panel">
         {mine.state.status === "loading" && me === null && (
-          <div role="status" aria-label="Loading your tracker" className="space-y-3">
+          <div
+            role="status"
+            aria-label="Loading your tracker"
+            className="space-y-3"
+          >
             <Skeleton className="h-9 w-1/2" />
             <Skeleton className="h-3 w-full" />
           </div>
@@ -646,7 +678,11 @@ export default function LeaderboardPage() {
 
       <SectionTitle>Board</SectionTitle>
       {board.state.status === "loading" && (
-        <div role="status" aria-label="Loading the board" className="panel space-y-3">
+        <div
+          role="status"
+          aria-label="Loading the board"
+          className="panel space-y-3"
+        >
           {[0, 1, 2].map((row) => (
             <Skeleton key={row} className="h-10 w-full" />
           ))}

@@ -19,11 +19,11 @@ The gap noted while planning: rings alone reward only the top three, so most mem
 
 Gold, silver and bronze go to first, second and third on **this week's** board (Monday to Sunday, Pacific time). They reset every Monday. Ties share the same ring.
 
-| Option | ux | correct | risk | cost |
-|---|---|---|---|---|
-| **A. This week's top three, reset every Monday (chosen)** | good | good | good | good |
-| B. All-time top three | poor | good | mixed | good |
-| C. A semester or season with a winners list | mixed | mixed | mixed | mixed |
+| Option                                                    | ux    | correct | risk  | cost  |
+| --------------------------------------------------------- | ----- | ------- | ----- | ----- |
+| **A. This week's top three, reset every Monday (chosen)** | good  | good    | good  | good  |
+| B. All-time top three                                     | poor  | good    | mixed | good  |
+| C. A semester or season with a winners list               | mixed | mixed   | mixed | mixed |
 
 Rejected: B, because the same people wear the rings for months and a new member can never catch up. C, because it needs season dates and a winners list, which is more to build and keep going for a small chapter.
 
@@ -31,18 +31,18 @@ Rejected: B, because the same people wear the rings for months and a new member 
 
 A ring needs at least 1 application that week, and only rows with a company typed in count. The app only checks that the Company cell is not empty. It does not read or save the text. The rule applies to **every** count (board ranks, streaks, badges and rings), so a member never sees one number on their card and another deciding their ring. A row with no company is left out and listed under "rows were left out" with the reason "No company typed".
 
-| Option (Q3: how to stop fake rows) | ux | correct | risk | cost |
-|---|---|---|---|---|
-| A. A minimum of 3 applications for a ring | good | good | mixed | good |
-| B. Trust, no minimum | mixed | mixed | poor | good |
-| **C. Only count rows that have a company typed (chosen)** | good | mixed | mixed | mixed |
+| Option (Q3: how to stop fake rows)                        | ux    | correct | risk  | cost  |
+| --------------------------------------------------------- | ----- | ------- | ----- | ----- |
+| A. A minimum of 3 applications for a ring                 | good  | good    | mixed | good  |
+| B. Trust, no minimum                                      | mixed | mixed   | poor  | good  |
+| **C. Only count rows that have a company typed (chosen)** | good  | mixed   | mixed | mixed |
 
 The recommendation for Q3 was A. The user chose C, which stops more fake rows (typing fifty blank rows no longer works) at the cost of reading one more column. The minimum is 1 application (changed from 3 on 2026-12-09 at the user's request), as part of the ring rule above.
 
-| Option (Q4: scope of the company rule) | ux | correct | risk | cost |
-|---|---|---|---|---|
-| **A. Every count (chosen)** | good | good | good | good |
-| B. Rings only, so two different numbers exist | poor | poor | mixed | mixed |
+| Option (Q4: scope of the company rule)        | ux   | correct | risk  | cost  |
+| --------------------------------------------- | ---- | ------- | ----- | ----- |
+| **A. Every count (chosen)**                   | good | good    | good  | good  |
+| B. Rings only, so two different numbers exist | poor | poor    | mixed | mixed |
 
 Rejected: Q3 A as the only rule (a faker can still type fifty blank rows), Q3 B (no protection once rings exist), Q4 B (a member could see one number on their card and a different one deciding their ring).
 
@@ -52,11 +52,11 @@ Rejected: Q3 A as the only rule (a faker can still type fifty blank rows), Q3 B 
 
 Badges are public: the milestone icons (first application, 10, 25, first assessment, interview, offer, 4-week streak) plus a few rarer ones (50 applications, an 8-week streak, a first offer). The board shows the rarest one or two next to the name. Tapping a row shows all of them. "Rarest" needs a fixed order of badges, kept as a short list in code.
 
-| Option | ux | correct | risk | cost |
-|---|---|---|---|---|
-| **A. The one or two rarest next to the name, tap for all (chosen)** | good | good | good | good |
-| B. Every badge as a row of small icons | mixed | good | good | good |
-| C. No badges on board rows, only on your own card and when tapped | mixed | good | good | good |
+| Option                                                              | ux    | correct | risk | cost |
+| ------------------------------------------------------------------- | ----- | ------- | ---- | ---- |
+| **A. The one or two rarest next to the name, tap for all (chosen)** | good  | good    | good | good |
+| B. Every badge as a row of small icons                              | mixed | good    | good | good |
+| C. No badges on board rows, only on your own card and when tapped   | mixed | good    | good | good |
 
 Rejected: B (ten icons on every row is noise, and common badges stop meaning anything), C (it hides the part that makes badges feel like a flex).
 
@@ -64,10 +64,10 @@ Rejected: B (ten icons on every row is noise, and common badges stop meaning any
 
 A small count of gold, silver and bronze weeks (for example "3 gold weeks") shows on a member's card and as badges. The count is worked out from the saved application dates for any past week, with no new table.
 
-| Option | ux | correct | risk | cost |
-|---|---|---|---|---|
-| **A. Show gold, silver and bronze week counts (chosen)** | good | mixed | mixed | mixed |
-| B. Rings are current-week only, nothing kept | mixed | good | good | good |
+| Option                                                   | ux    | correct | risk  | cost  |
+| -------------------------------------------------------- | ----- | ------- | ----- | ----- |
+| **A. Show gold, silver and bronze week counts (chosen)** | good  | mixed   | mixed | mixed |
+| B. Rings are current-week only, nothing kept             | mixed | good    | good  | good  |
 
 Rejected: B, because a ring would vanish after seven days and a good week would be worth very little.
 
@@ -75,11 +75,11 @@ Known weakness: the count is recomputed from today's saved dates. If a member ed
 
 ### 5. Rings show on the leaderboard and the Wins feed only (Q7)
 
-| Option | ux | correct | risk | cost |
-|---|---|---|---|---|
-| **A. Leaderboard and the Wins feed only (chosen)** | good | good | good | good |
-| B. Everywhere a profile picture appears | mixed | mixed | mixed | mixed |
-| C. Leaderboard, Wins and the members page | good | good | good | good |
+| Option                                             | ux    | correct | risk  | cost  |
+| -------------------------------------------------- | ----- | ------- | ----- | ----- |
+| **A. Leaderboard and the Wins feed only (chosen)** | good  | good    | good  | good  |
+| B. Everywhere a profile picture appears            | mixed | mixed   | mixed | mixed |
+| C. Leaderboard, Wins and the members page          | good  | good    | good  | good  |
 
 Rejected: B (an unexplained colour around a face in posts and Seen-by, and the board's data would have to load on every screen with an avatar), C (nothing wrong with it, but narrower is easier to ship and widen later). The `Avatar` component (`frontend/src/components/Avatar.tsx`) takes a ring prop, so widening later is small. The Wins feed is hidden for now (`SHOW_WINS` in `LeaderboardPage.tsx`), so in practice rings show on the board until it returns.
 
@@ -87,11 +87,11 @@ Rejected: B (an unexplained colour around a face in posts and Seen-by, and the b
 
 A personal push to each of the week's top three, for example "You took gold last week with 7 applications."
 
-| Option | ux | correct | risk | cost |
-|---|---|---|---|---|
-| **A. Monday push to the top three only (chosen)** | good | good | good | good |
-| B. Also push the whole chapter with the three names | mixed | good | mixed | mixed |
-| C. No notifications | poor | good | good | good |
+| Option                                              | ux    | correct | risk  | cost  |
+| --------------------------------------------------- | ----- | ------- | ----- | ----- |
+| **A. Monday push to the top three only (chosen)**   | good  | good    | good  | good  |
+| B. Also push the whole chapter with the three names | mixed | good    | mixed | mixed |
+| C. No notifications                                 | poor  | good    | good  | good  |
 
 Rejected: B (turns into weekly noise and can make everyone else feel behind), C (the payoff of the whole feature is the winner being told).
 

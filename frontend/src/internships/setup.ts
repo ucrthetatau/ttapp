@@ -7,7 +7,9 @@ export type SetupProgress = { copied: boolean; shared: boolean };
 
 export function readSetup(): SetupProgress {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<SetupProgress>;
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) ?? "{}",
+    ) as Partial<SetupProgress>;
     return { copied: saved.copied === true, shared: saved.shared === true };
   } catch {
     return { copied: false, shared: false };

@@ -2,10 +2,13 @@ import type { MyInternships, WinStage } from "@ttapp/shared";
 import { readError } from "../common/readError.ts";
 
 export type Result =
-  | { ok: true; me: MyInternships }
-  | { ok: false; message: string };
+  { ok: true; me: MyInternships } | { ok: false; message: string };
 
-async function send(method: string, path: string, body?: unknown): Promise<Result> {
+async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<Result> {
   try {
     const res = await fetch(`/api/internships${path}`, {
       method,
@@ -20,7 +23,8 @@ async function send(method: string, path: string, body?: unknown): Promise<Resul
 }
 
 // Each answers with your tracker as it is afterwards.
-export const connectSheet = (link: string) => send("PUT", "/me/sheet", { link });
+export const connectSheet = (link: string) =>
+  send("PUT", "/me/sheet", { link });
 /** "Make my tracker": the app makes a sheet, shares it with you and connects it. */
 export const createSheet = () => send("POST", "/me/create-sheet");
 export const disconnectSheet = () => send("DELETE", "/me/sheet");

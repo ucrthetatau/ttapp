@@ -17,11 +17,11 @@ In the user's words: the user should be named "You", the points system should go
 
 ### 1. The pipeline stays, privately; points are removed
 
-| Option | User experience | Technical correctness | Risk | Cost |
-|---|---|---|---|---|
-| **A. Keep stage dates as a private pipeline (counts, milestones, wins); board shows applied counts only** | good | good | good | good |
-| B. Drop the stage columns, pipeline, offer announcement and stage milestones | mixed | good | mixed | good |
-| C. Show stage counts on the board next to the applied number | mixed | mixed | poor | good |
+| Option                                                                                                    | User experience | Technical correctness | Risk  | Cost |
+| --------------------------------------------------------------------------------------------------------- | --------------- | --------------------- | ----- | ---- |
+| **A. Keep stage dates as a private pipeline (counts, milestones, wins); board shows applied counts only** | good            | good                  | good  | good |
+| B. Drop the stage columns, pipeline, offer announcement and stage milestones                              | mixed           | good                  | mixed | good |
+| C. Show stage counts on the board next to the applied number                                              | mixed           | mixed                 | poor  | good |
 
 **Decision: A.** Rejected: **B**, throws away the offer announcement already built and makes the sheet less useful to the member; **C**, puts pipeline detail on a public board, which the earlier privacy decision ruled out. Accepted weakness: the app reads three date columns that no longer affect ranking, so they can only be validated, not rewarded.
 
@@ -31,31 +31,31 @@ Two linked decisions.
 
 **Where it goes: on the Leaderboard page, between the slim tracker and the board.**
 
-| Option | User experience | Technical correctness | Risk | Cost |
-|---|---|---|---|---|
-| **A. Leaderboard page, last 7 days, newest first, 'Show more' after 5** | good | good | good | good |
-| B. Its own card on Home | mixed | good | good | good |
-| C. Home shows the latest win and links to the full feed | good | mixed | good | mixed |
+| Option                                                                  | User experience | Technical correctness | Risk | Cost  |
+| ----------------------------------------------------------------------- | --------------- | --------------------- | ---- | ----- |
+| **A. Leaderboard page, last 7 days, newest first, 'Show more' after 5** | good            | good                  | good | good  |
+| B. Its own card on Home                                                 | mixed           | good                  | good | good  |
+| C. Home shows the latest win and links to the full feed                 | good            | mixed                 | good | mixed |
 
 **Decision: A.** Rejected: **B**, adds to an already full Home; **C**, kept as a possible follow-up if wins turn out to be the most-read part. Accepted weakness: a brother who never opens the Leaderboard never sees a win (offers still push).
 
 **How a win is created: opt-in each time.**
 
-| Option | User experience | Technical correctness | Risk | Cost |
-|---|---|---|---|---|
-| **A. When a sheet read finds a new date, the tracker asks "Share it with the chapter?" (Share / Not now). Shared wins appear in the feed; only offers also send a push** | good | good | good | good |
-| B. Every new date is posted automatically | mixed | good | poor | good |
-| C. Opt-in as A, plus a Congrats tap with counts | good | mixed | good | mixed |
+| Option                                                                                                                                                                   | User experience | Technical correctness | Risk | Cost  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------- | ---- | ----- |
+| **A. When a sheet read finds a new date, the tracker asks "Share it with the chapter?" (Share / Not now). Shared wins appear in the feed; only offers also send a push** | good            | good                  | good | good  |
+| B. Every new date is posted automatically                                                                                                                                | mixed           | good                  | poor | good  |
+| C. Opt-in as A, plus a Congrats tap with counts                                                                                                                          | good            | mixed                 | good | mixed |
 
 **Decision: A.** Rejected: **B**, overrides member privacy and makes the feed noisy; **C**, adds a reactions table for something nobody asked for yet (deferred). Accepted weakness: an extra prompt, and some wins are never shared. The feed shows a name, the stage and the time, never the company. This generalizes the existing offer announcement (`internship_offer_shouts`) to three stages.
 
 ### 3. Setup is polished; the sheet stays the source of truth
 
-| Option | User experience | Technical correctness | Risk | Cost |
-|---|---|---|---|---|
-| **A. Keep the sheet; add a Copy button for the robot address, a three-step checklist that ticks off as each step works, a clear "not shared yet" message, and checklist progress on the Home card** | mixed | good | good | good |
-| B. Add a no-sheet quick mode (tap "+1 applied"), sheet optional | good | mixed | mixed | mixed |
-| C. No code: officers run a setup night | mixed | good | good | good |
+| Option                                                                                                                                                                                              | User experience | Technical correctness | Risk  | Cost  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | --------------------- | ----- | ----- |
+| **A. Keep the sheet; add a Copy button for the robot address, a three-step checklist that ticks off as each step works, a clear "not shared yet" message, and checklist progress on the Home card** | mixed           | good                  | good  | good  |
+| B. Add a no-sheet quick mode (tap "+1 applied"), sheet optional                                                                                                                                     | good            | mixed                 | mixed | mixed |
+| C. No code: officers run a setup night                                                                                                                                                              | mixed           | good                  | good  | good  |
 
 **Decision: A**, and C is worth doing alongside it. Rejected: **B**, creates two ways to enter data so counts could disagree, and undoes the decision that the sheet is the source of truth. Reopen B if the board is still nearly empty after a few weeks. Accepted weakness: even polished it is still three steps.
 

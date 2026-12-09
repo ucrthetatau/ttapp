@@ -29,7 +29,11 @@ import { requirePermission } from "../../common/permissions.ts";
 import { notPotentialNewMember } from "../../common/pnm.ts";
 import { pushOfferShout, pushToMember } from "../../common/push.ts";
 import { validateBody } from "../../common/validate.ts";
-import { GoogleError, driveConfigured, serviceAccountEmail } from "../dashboard/google.ts";
+import {
+  GoogleError,
+  driveConfigured,
+  serviceAccountEmail,
+} from "../dashboard/google.ts";
 import { parseSheetLink, sheetUrl } from "../dashboard/sheets.ts";
 import { readInternshipSheet } from "./sheet.ts";
 import { makeTrackerSheet, templateId } from "./template.ts";
@@ -65,7 +69,9 @@ const inFlight = new Map<string, Promise<void>>();
 
 type Tracker = typeof internshipTrackers.$inferSelect;
 
-function toApplication(row: typeof internshipApplications.$inferSelect): Application {
+function toApplication(
+  row: typeof internshipApplications.$inferSelect,
+): Application {
   return {
     applied: row.appliedOn,
     assessment: row.assessmentOn,
@@ -131,8 +137,11 @@ function sync(tracker: Tracker): Promise<void> {
       await saveRead(tracker.memberId, read);
     } catch (error) {
       const message =
-        error instanceof GoogleError ? error.message : "Couldn't read your sheet";
-      if (!(error instanceof GoogleError)) console.error("Internships sync:", error);
+        error instanceof GoogleError
+          ? error.message
+          : "Couldn't read your sheet";
+      if (!(error instanceof GoogleError))
+        console.error("Internships sync:", error);
       await db
         .update(internshipTrackers)
         .set({ lastError: message })
@@ -154,7 +163,10 @@ async function getTracker(memberId: string): Promise<Tracker | null> {
 /** For each stage, the highest count the member already answered "share it?" for. */
 async function handledCounts(memberId: string): Promise<Map<string, number>> {
   const rows = await db
-    .select({ stage: internshipWins.stage, top: max(internshipWins.stageCount) })
+    .select({
+      stage: internshipWins.stage,
+      top: max(internshipWins.stageCount),
+    })
     .from(internshipWins)
     .where(eq(internshipWins.memberId, memberId))
     .groupBy(internshipWins.stage);
@@ -166,7 +178,9 @@ function pendingFrom(
   counts: Record<InternshipStage, number>,
   handled: Map<string, number>,
 ): WinStage[] {
-  return WIN_STAGES.filter((stage) => counts[stage] > (handled.get(stage) ?? 0));
+  return WIN_STAGES.filter(
+    (stage) => counts[stage] > (handled.get(stage) ?? 0),
+  );
 }
 
 /**
@@ -229,7 +243,9 @@ async function buildMe(memberId: string): Promise<MyInternships> {
       ? process.env.INTERNSHIP_TEMPLATE_URL
       : null,
     canCreate:
-      templateId() !== null && driveConfigured() && serviceAccountEmail() !== null,
+      templateId() !== null &&
+      driveConfigured() &&
+      serviceAccountEmail() !== null,
     ownedByApp: tracker?.ownedByApp ?? false,
     sheetUrl: tracker ? sheetUrl(tracker.sheetId, tracker.sheetGid) : null,
     headers: [COMPANY_HEADER, ...Object.values(SHEET_HEADERS)],
@@ -278,7 +294,10 @@ internshipsRouter.post(
   async (req, res) => {
     const { member } = req.auth!;
     const tracker = await getTracker(member.id);
-    if (tracker && Date.now() - (lastAttempt.get(member.id) ?? 0) > MIN_GAP_MS) {
+    if (
+      tracker &&
+      Date.now() - (lastAttempt.get(member.id) ?? 0) > MIN_GAP_MS
+    ) {
       await sync(tracker);
     }
     res.json(await buildMe(member.id));
@@ -359,7 +378,7 @@ internshipsRouter.post(
       console.error("Internships create-sheet:", error.reason);
       res.status(502).json({
         error:
-          "Couldn't make your sheet right now. Try again in a minute, or use \"I already have a sheet\"",
+          'Couldn\'t make your sheet right now. Try again in a minute, or use "I already have a sheet"',
       });
       return;
     }
@@ -397,7 +416,9 @@ internshipsRouter.delete(
   },
 );
 
-const goalBody = z.object({ goal: z.number().int().min(1).max(MAX_WEEKLY_GOAL) });
+const goalBody = z.object({
+  goal: z.number().int().min(1).max(MAX_WEEKLY_GOAL),
+});
 
 // PUT /api/internships/me/goal: how many applications a week count as a good week.
 internshipsRouter.put(
@@ -444,7 +465,12 @@ internshipsRouter.post(
     }
     const [win] = await db
       .insert(internshipWins)
-      .values({ memberId: member.id, stage, stageCount: me.counts[stage], shared: share })
+      .values({
+        memberId: member.id,
+        stage,
+        stageCount: me.counts[stage],
+        shared: share,
+      })
       .returning({ id: internshipWins.id });
     if (share && stage === "offer") {
       void pushOfferShout(win.id, member.id, member.name); // never throws
@@ -453,7 +479,11 @@ internshipsRouter.post(
   },
 );
 
-const PLACE_TEXT = { gold: "gold", silver: "silver", bronze: "bronze" } as const;
+const PLACE_TEXT = {
+  gold: "gold",
+  silver: "silver",
+  bronze: "bronze",
+} as const;
 let announcedWeek = ""; // the last week this server already checked, so most requests skip the query
 
 /**
@@ -477,7 +507,10 @@ async function announceRings(
     announcedWeek = lastWeek;
     if (inserted.length === 0) return;
     const counts = new Map(
-      people.map((p) => [p.memberId, weekApplications(byMember.get(p.memberId) ?? [], lastWeek)]),
+      people.map((p) => [
+        p.memberId,
+        weekApplications(byMember.get(p.memberId) ?? [], lastWeek),
+      ]),
     );
     for (const [memberId, place] of ringsForWeek(counts)) {
       const n = counts.get(memberId) ?? 0;
@@ -519,7 +552,11 @@ internshipsRouter.get(
         weekApplied: weekApplications(apps, monday),
         ring: rings.get(p.memberId) ?? null,
         ringWeeks: past,
-        badges: publicBadges(apps.length, streak(apps, p.weeklyGoal, today), past),
+        badges: publicBadges(
+          apps.length,
+          streak(apps, p.weeklyGoal, today),
+          past,
+        ),
       };
     });
     void announceRings(people, byMember, today);

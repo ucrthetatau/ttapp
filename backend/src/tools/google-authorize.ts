@@ -14,7 +14,9 @@ import { OAuth2Client } from "google-auth-library";
 const id = process.env.GOOGLE_OAUTH_CLIENT_ID;
 const secret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
 if (!id || !secret) {
-  console.error("Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in backend/.env first.");
+  console.error(
+    "Set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in backend/.env first.",
+  );
   process.exit(1);
 }
 
@@ -51,7 +53,9 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("Done. You can close this tab and go back to the terminal.");
     if (!tokens.refresh_token) {
-      console.error("Google did not return a refresh token. Remove the app at https://myaccount.google.com/permissions and run this again.");
+      console.error(
+        "Google did not return a refresh token. Remove the app at https://myaccount.google.com/permissions and run this again.",
+      );
     } else {
       console.log("\nPaste this line into backend/.env (and Render):\n");
       console.log(`GOOGLE_OAUTH_REFRESH_TOKEN=${tokens.refresh_token}\n`);
@@ -64,7 +68,9 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log("Open this short address in a PRIVATE window, and sign in as the CHAPTER Gmail:\n");
+  console.log(
+    "Open this short address in a PRIVATE window, and sign in as the CHAPTER Gmail:\n",
+  );
   console.log(`http://127.0.0.1:${PORT}/start\n`);
   console.log(`Waiting for Google to send you back to ${redirect} ...`);
 });

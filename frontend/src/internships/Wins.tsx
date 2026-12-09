@@ -22,7 +22,10 @@ export default function Wins({ wins, myId }: { wins: Win[]; myId: string }) {
         {shown.map((win) => {
           const mine = win.memberId === myId;
           return (
-            <li key={win.id} className="-mx-2 flex items-center gap-3 px-3 py-2">
+            <li
+              key={win.id}
+              className="-mx-2 flex items-center gap-3 px-3 py-2"
+            >
               <Avatar name={win.name} size={36} />
               <span className="min-w-0 flex-1 text-[16px] leading-snug text-ink">
                 <span className="font-bold">{mine ? "You" : win.name}</span>{" "}

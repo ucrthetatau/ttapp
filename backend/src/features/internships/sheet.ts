@@ -73,10 +73,7 @@ export function latestAllowed(today: string): string {
 }
 
 /** Turns the sheet's cells into applications. Pure, so it is easy to test. */
-export function parseSheet(
-  rows: unknown[][],
-  today: string,
-): SheetRead {
+export function parseSheet(rows: unknown[][], today: string): SheetRead {
   // Find the row holding the column titles, and where each stage's column is.
   const wanted = Object.fromEntries(
     INTERNSHIP_STAGES.map((stage) => [stage, norm(SHEET_HEADERS[stage])]),
@@ -89,7 +86,8 @@ export function parseSheet(
     if (titles.includes(wanted.applied)) {
       headerRow = r;
       const found = {} as Record<InternshipStage, number>;
-      for (const stage of INTERNSHIP_STAGES) found[stage] = titles.indexOf(wanted[stage]);
+      for (const stage of INTERNSHIP_STAGES)
+        found[stage] = titles.indexOf(wanted[stage]);
       columns = found;
       companyColumn = titles.indexOf(norm(COMPANY_HEADER));
       break;
@@ -110,7 +108,10 @@ export function parseSheet(
   }
 
   if (companyColumn < 0) {
-    throw new GoogleError(`The sheet is missing the column "${COMPANY_HEADER}"`, "failed");
+    throw new GoogleError(
+      `The sheet is missing the column "${COMPANY_HEADER}"`,
+      "failed",
+    );
   }
 
   const limit = latestAllowed(today);
@@ -162,7 +163,10 @@ export function parseSheet(
       }
     }
     if (outOfOrder) {
-      skip(rowNumber, `${SHEET_HEADERS[outOfOrder]} is before an earlier stage`);
+      skip(
+        rowNumber,
+        `${SHEET_HEADERS[outOfOrder]} is before an earlier stage`,
+      );
       continue;
     }
     if (applications.length >= MAX_APPLICATIONS) {

@@ -1,6 +1,12 @@
 // This week's applications against the goal: one pill segment per application in the goal,
 // gold for each one sent. Goal is 1 to 25, so it stays a row of small pills.
-export default function WeekBar({ done, goal }: { done: number; goal: number }) {
+export default function WeekBar({
+  done,
+  goal,
+}: {
+  done: number;
+  goal: number;
+}) {
   return (
     <div
       role="img"

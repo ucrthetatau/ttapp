@@ -147,7 +147,10 @@ export async function googleDrive(
 ): Promise<unknown> {
   const client = loadDrive();
   if (!client) {
-    throw new GoogleError("Google isn't set up on the server yet", "not_set_up");
+    throw new GoogleError(
+      "Google isn't set up on the server yet",
+      "not_set_up",
+    );
   }
   let res: Response;
   try {
@@ -170,7 +173,9 @@ export async function googleDrive(
   }
   if (res.status === 403 || res.status === 404) {
     // Never the response body: it can name files. The status is enough to debug.
-    console.error(`Google Drive answered ${res.status} for ${method} ${path.split("?")[0]}`);
+    console.error(
+      `Google Drive answered ${res.status} for ${method} ${path.split("?")[0]}`,
+    );
     throw new GoogleError(
       "Google says the chapter account can't do that. Check that the template is shared with it",
       "no_access",

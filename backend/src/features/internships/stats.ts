@@ -1,8 +1,17 @@
 // The numbers: jobs applied, this week's applications, the weekly streak and milestones. Pure functions of
 // the saved dates, so the board is always computed fresh from the saved rows and can never
 // disagree with them.
-import { INTERNSHIP_STAGES, MIN_RING_APPLICATIONS, RINGS_START } from "@ttapp/shared";
-import type { BoardBadge, InternshipStage, Milestone, RingPlace } from "@ttapp/shared";
+import {
+  INTERNSHIP_STAGES,
+  MIN_RING_APPLICATIONS,
+  RINGS_START,
+} from "@ttapp/shared";
+import type {
+  BoardBadge,
+  InternshipStage,
+  Milestone,
+  RingPlace,
+} from "@ttapp/shared";
 import type { Application } from "./sheet.ts";
 
 const ZONE = "America/Los_Angeles";
@@ -41,7 +50,11 @@ export function weekApplications(apps: Application[], monday: string): number {
  * Weeks in a row that met the goal. This week counts once it is met; until then it does not
  * break the streak (the week is not over), so the streak is counted back from last week.
  */
-export function streak(apps: Application[], goal: number, today: string): number {
+export function streak(
+  apps: Application[],
+  goal: number,
+  today: string,
+): number {
   const perWeek = new Map<string, number>();
   for (const app of apps) {
     const week = weekStart(app.applied);
@@ -59,10 +72,13 @@ export function streak(apps: Application[], goal: number, today: string): number
   return count;
 }
 
-export function countsByStage(apps: Application[]): Record<InternshipStage, number> {
+export function countsByStage(
+  apps: Application[],
+): Record<InternshipStage, number> {
   const counts = { applied: 0, assessment: 0, interview: 0, offer: 0 };
   for (const app of apps) {
-    for (const stage of INTERNSHIP_STAGES) if (app[stage] !== null) counts[stage]++;
+    for (const stage of INTERNSHIP_STAGES)
+      if (app[stage] !== null) counts[stage]++;
   }
   return counts;
 }
@@ -72,13 +88,37 @@ export function milestones(
   currentStreak: number,
 ): Milestone[] {
   return [
-    { key: "first-application", label: "First application", reached: counts.applied >= 1 },
-    { key: "ten-applications", label: "10 applications", reached: counts.applied >= 10 },
-    { key: "twenty-five", label: "25 applications", reached: counts.applied >= 25 },
-    { key: "first-assessment", label: "First online assessment", reached: counts.assessment >= 1 },
-    { key: "first-interview", label: "First interview", reached: counts.interview >= 1 },
+    {
+      key: "first-application",
+      label: "First application",
+      reached: counts.applied >= 1,
+    },
+    {
+      key: "ten-applications",
+      label: "10 applications",
+      reached: counts.applied >= 10,
+    },
+    {
+      key: "twenty-five",
+      label: "25 applications",
+      reached: counts.applied >= 25,
+    },
+    {
+      key: "first-assessment",
+      label: "First online assessment",
+      reached: counts.assessment >= 1,
+    },
+    {
+      key: "first-interview",
+      label: "First interview",
+      reached: counts.interview >= 1,
+    },
     { key: "first-offer", label: "First offer", reached: counts.offer >= 1 },
-    { key: "four-week-streak", label: "4-week streak", reached: currentStreak >= 4 },
+    {
+      key: "four-week-streak",
+      label: "4-week streak",
+      reached: currentStreak >= 4,
+    },
   ];
 }
 
@@ -89,8 +129,12 @@ const PLACES: RingPlace[] = ["gold", "silver", "bronze"];
  * with at least MIN_RING_APPLICATIONS qualify; places follow the usual ranking (ties share a
  * ring: two on 7 are both gold, the next is bronze). Nobody with fewer gets one, even first.
  */
-export function ringsForWeek(counts: Map<string, number>): Map<string, RingPlace> {
-  const qualified = [...counts.entries()].filter(([, n]) => n >= MIN_RING_APPLICATIONS);
+export function ringsForWeek(
+  counts: Map<string, number>,
+): Map<string, RingPlace> {
+  const qualified = [...counts.entries()].filter(
+    ([, n]) => n >= MIN_RING_APPLICATIONS,
+  );
   const rings = new Map<string, RingPlace>();
   for (const [memberId, n] of qualified) {
     const place = qualified.filter(([, other]) => other > n).length;
@@ -100,14 +144,21 @@ export function ringsForWeek(counts: Map<string, number>): Map<string, RingPlace
 }
 
 /** Each member's applications in the week that starts on `monday`. */
-function weekCounts(byMember: Map<string, Application[]>, monday: string): Map<string, number> {
+function weekCounts(
+  byMember: Map<string, Application[]>,
+  monday: string,
+): Map<string, number> {
   const counts = new Map<string, number>();
-  for (const [memberId, apps] of byMember) counts.set(memberId, weekApplications(apps, monday));
+  for (const [memberId, apps] of byMember)
+    counts.set(memberId, weekApplications(apps, monday));
   return counts;
 }
 
 /** This week's rings. */
-export function currentRings(byMember: Map<string, Application[]>, today: string) {
+export function currentRings(
+  byMember: Map<string, Application[]>,
+  today: string,
+) {
   return ringsForWeek(weekCounts(byMember, weekStart(today)));
 }
 
@@ -144,15 +195,47 @@ export function publicBadges(
   rings: Record<RingPlace, number>,
 ): BoardBadge[] {
   const all: Array<BoardBadge & { earned: boolean }> = [
-    { key: "gold-weeks", label: plural(rings.gold, "gold week"), earned: rings.gold > 0 },
-    { key: "eight-week-streak", label: "8-week streak", earned: currentStreak >= 8 },
-    { key: "fifty-applications", label: "50 applications", earned: applied >= 50 },
-    { key: "silver-weeks", label: plural(rings.silver, "silver week"), earned: rings.silver > 0 },
-    { key: "four-week-streak", label: "4-week streak", earned: currentStreak >= 4 },
-    { key: "bronze-weeks", label: plural(rings.bronze, "bronze week"), earned: rings.bronze > 0 },
+    {
+      key: "gold-weeks",
+      label: plural(rings.gold, "gold week"),
+      earned: rings.gold > 0,
+    },
+    {
+      key: "eight-week-streak",
+      label: "8-week streak",
+      earned: currentStreak >= 8,
+    },
+    {
+      key: "fifty-applications",
+      label: "50 applications",
+      earned: applied >= 50,
+    },
+    {
+      key: "silver-weeks",
+      label: plural(rings.silver, "silver week"),
+      earned: rings.silver > 0,
+    },
+    {
+      key: "four-week-streak",
+      label: "4-week streak",
+      earned: currentStreak >= 4,
+    },
+    {
+      key: "bronze-weeks",
+      label: plural(rings.bronze, "bronze week"),
+      earned: rings.bronze > 0,
+    },
     { key: "twenty-five", label: "25 applications", earned: applied >= 25 },
-    { key: "ten-applications", label: "10 applications", earned: applied >= 10 },
-    { key: "first-application", label: "First application", earned: applied >= 1 },
+    {
+      key: "ten-applications",
+      label: "10 applications",
+      earned: applied >= 10,
+    },
+    {
+      key: "first-application",
+      label: "First application",
+      earned: applied >= 1,
+    },
   ];
   return all.filter((b) => b.earned).map(({ key, label }) => ({ key, label }));
 }
