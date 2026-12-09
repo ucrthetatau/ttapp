@@ -1,6 +1,6 @@
 # Leaderboard rewards: rings, badges and past wins (design)
 
-**Summary.** To make applying to more internships rewarding, the Leaderboard gets gold, silver and bronze rings around the profile pictures of each week's top three, public badges (the existing milestone icons plus a few rarer ones), and a count of past gold, silver and bronze weeks worked out from the saved dates. Rings reset every Monday, need at least 3 applications, and only appear on the leaderboard and the Wins feed. A Monday push tells the three winners. A row only counts at all if its Company cell has something typed in. Nothing here is built yet; this document is the plan.
+**Summary.** To make applying to more internships rewarding, the Leaderboard gets gold, silver and bronze rings around the profile pictures of each week's top three, public badges (the existing milestone icons plus a few rarer ones), and a count of past gold, silver and bronze weeks worked out from the saved dates. Rings reset every Monday, need at least 1 application, and only appear on the leaderboard and the Wins feed. A Monday push tells the three winners. A row only counts at all if its Company cell has something typed in. Nothing here is built yet; this document is the plan.
 
 ## Terms
 
@@ -29,7 +29,7 @@ Rejected: B, because the same people wear the rings for months and a new member 
 
 ### 2. A row only counts if its Company is typed (Q3, Q4)
 
-A ring needs at least 3 applications that week, and only rows with a company typed in count. The app only checks that the Company cell is not empty. It does not read or save the text. The rule applies to **every** count (board ranks, streaks, badges and rings), so a member never sees one number on their card and another deciding their ring. A row with no company is left out and listed under "rows were left out" with the reason "No company typed".
+A ring needs at least 1 application that week, and only rows with a company typed in count. The app only checks that the Company cell is not empty. It does not read or save the text. The rule applies to **every** count (board ranks, streaks, badges and rings), so a member never sees one number on their card and another deciding their ring. A row with no company is left out and listed under "rows were left out" with the reason "No company typed".
 
 | Option (Q3: how to stop fake rows) | ux | correct | risk | cost |
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ A ring needs at least 3 applications that week, and only rows with a company typ
 | B. Trust, no minimum | mixed | mixed | poor | good |
 | **C. Only count rows that have a company typed (chosen)** | good | mixed | mixed | mixed |
 
-The recommendation for Q3 was A. The user chose C, which stops more fake rows (typing fifty blank rows no longer works) at the cost of reading one more column. The 3-application minimum is kept as well, as part of the ring rule above.
+The recommendation for Q3 was A. The user chose C, which stops more fake rows (typing fifty blank rows no longer works) at the cost of reading one more column. The minimum is 1 application (changed from 3 on 2026-12-09 at the user's request), as part of the ring rule above.
 
 | Option (Q4: scope of the company rule) | ux | correct | risk | cost |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ This needs something to run when Monday starts (Pacific time). The old weekly re
 
 ## Risks
 
-- **Fake rows.** The company rule and the 3-application minimum stop casual cheating but not a determined member. The chapter is small, so social pressure does the rest.
+- **Fake rows.** The company rule and the minimum stop casual cheating but not a determined member. The chapter is small, so social pressure does the rest.
 - **History shifts.** Past ring counts come from today's saved dates, so edits and departures change them unless a start week is fixed.
 - **Members dropping off.** Rows with no company vanish from the totals when the company rule ships. The "left out" note must be clear, and the template's auto-fill script does not fill Company.
 - **Push timing.** A host that is asleep on Monday morning could send the winners' push late. Sending on the first request after Monday starts avoids a missed push.

@@ -32,7 +32,7 @@ export const WIN_STAGES = ["assessment", "interview", "offer"] as const;
 export type WinStage = (typeof WIN_STAGES)[number];
 
 /** Rings: the week's top three get one, but only with at least this many applications. */
-export const MIN_RING_APPLICATIONS = 3;
+export const MIN_RING_APPLICATIONS = 1;
 /** The first Monday rings count from, so earlier weeks never change anyone's history. */
 export const RINGS_START = "2026-12-07";
 
