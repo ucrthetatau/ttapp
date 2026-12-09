@@ -19,7 +19,7 @@ import {
   setGoal,
 } from "../internships/api.ts";
 import type { Result } from "../internships/api.ts";
-import { WIN_TEXT, appliedText, weeksText } from "../internships/format.ts";
+import { WIN_TEXT, appliedText } from "../internships/format.ts";
 import { readSetup, saveSetup } from "../internships/setup.ts";
 import WeekBar from "../internships/WeekBar.tsx";
 import { ICONS } from "../internships/icons.tsx";
@@ -311,40 +311,29 @@ function YourTracker({
         />
       ))}
 
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <p className="text-[34px] leading-none font-bold tracking-[-0.02em] text-ink tabular-nums">
-          {me.applied}
+          {me.weekApplications}/{me.goal}
           <span className="ml-1.5 text-[17px] font-semibold tracking-normal text-ink/70">
             applied
           </span>
         </p>
-        {me.rank !== null && (
-          <p className="text-[17px] font-bold text-ink">
-            #{me.rank} of {me.members}
-          </p>
+        {!editingGoal && (
+          <button
+            type="button"
+            onClick={() => {
+              setGoalText(String(me.goal));
+              setEditingGoal(true);
+            }}
+            className="btn-small shrink-0"
+          >
+            Edit goal
+          </button>
         )}
       </div>
 
       <div>
         <WeekBar done={me.weekApplications} goal={me.goal} />
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <p className="text-[15px] text-ink/70">
-            {me.weekApplications} of {me.goal} this week
-            {me.streak > 0 && ` · ${weeksText(me.streak)} streak`}
-          </p>
-          {!editingGoal && (
-            <button
-              type="button"
-              onClick={() => {
-                setGoalText(String(me.goal));
-                setEditingGoal(true);
-              }}
-              className="btn-small shrink-0"
-            >
-              Edit goal
-            </button>
-          )}
-        </div>
         {editingGoal && (
           <form
             className="mt-3 flex items-center gap-2"
