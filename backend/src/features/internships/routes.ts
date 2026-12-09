@@ -26,10 +26,10 @@ import { requirePermission } from "../../common/permissions.ts";
 import { notPotentialNewMember } from "../../common/pnm.ts";
 import { pushOfferShout } from "../../common/push.ts";
 import { validateBody } from "../../common/validate.ts";
-import { GoogleError, serviceAccountEmail } from "../dashboard/google.ts";
+import { GoogleError, driveConfigured, serviceAccountEmail } from "../dashboard/google.ts";
 import { parseSheetLink, sheetUrl } from "../dashboard/sheets.ts";
 import { readInternshipSheet } from "./sheet.ts";
-import { driveId, makeTrackerSheet, templateId } from "./template.ts";
+import { makeTrackerSheet, templateId } from "./template.ts";
 import type { Application, SheetRead } from "./sheet.ts";
 import {
   countsByStage,
@@ -218,7 +218,7 @@ async function buildMe(memberId: string): Promise<MyInternships> {
       ? process.env.INTERNSHIP_TEMPLATE_URL
       : null,
     canCreate:
-      templateId() !== null && driveId() !== null && serviceAccountEmail() !== null,
+      templateId() !== null && driveConfigured() && serviceAccountEmail() !== null,
     ownedByApp: tracker?.ownedByApp ?? false,
     sheetUrl: tracker ? sheetUrl(tracker.sheetId, tracker.sheetGid) : null,
     headers: Object.values(SHEET_HEADERS),

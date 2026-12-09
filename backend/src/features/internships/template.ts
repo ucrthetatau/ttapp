@@ -1,7 +1,7 @@
-// "Make my tracker": the chapter's robot account copies the master template, shares the copy
-// with the member by email, and the app connects it for them. The robot owns the copy (so there
-// is no "share it with the app" step), and the member can edit it.
-import { GoogleError, googleDrive } from "../dashboard/google.ts";
+// "Make my tracker": the chapter's Google account copies the master template, shares the copy
+// with the member by email (as an editor) and with the app's robot (so the app can read it), and
+// the app connects it. The chapter account owns the copy, so the member does no sharing at all.
+import { GoogleError, googleDrive, serviceAccountEmail } from "../dashboard/google.ts";
 import { listTabs } from "../dashboard/sheets.ts";
 
 /** The master template's file ID, taken from INTERNSHIP_TEMPLATE_URL. Null if not set up. */
@@ -10,20 +10,10 @@ export function templateId(): string | null {
   return /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/.exec(url)?.[1] ?? null;
 }
 
-/**
- * The shared drive the copies are made in (INTERNSHIP_DRIVE_ID). Google does not let a robot
- * account own files in its own Drive, but a file in a shared drive belongs to the drive, so the
- * robot (a Content manager of it) can make them there. Null if not set up.
- */
-export function driveId(): string | null {
-  const id = (process.env.INTERNSHIP_DRIVE_ID ?? "").trim();
-  return /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : null;
-}
-
-/** Removes a sheet the robot made. Best effort: a failure is logged, never thrown. */
+/** Removes a sheet the app made. Best effort: a failure is logged, never thrown. */
 export async function deleteOwnedSheet(sheetId: string): Promise<void> {
   try {
-    await googleDrive("DELETE", `/files/${encodeURIComponent(sheetId)}?supportsAllDrives=true`);
+    await googleDrive("DELETE", `/files/${encodeURIComponent(sheetId)}`);
   } catch (error) {
     console.error(
       "Internships: could not delete a tracker sheet:",
@@ -33,34 +23,41 @@ export async function deleteOwnedSheet(sheetId: string): Promise<void> {
 }
 
 /**
- * Copies the template and shares the copy with the member as an editor. Returns the new file's
- * ID and its first tab. If the sharing fails, the copy is deleted so nothing is left behind.
+ * Copies the template, shares the copy with the member (an editor, told by email) and with the
+ * robot (a viewer, no email), and returns the new file's ID and first tab. If anything after
+ * the copy fails, the copy is deleted so nothing is left behind.
  */
 export async function makeTrackerSheet(
   memberEmail: string,
   memberName: string | null,
 ): Promise<{ sheetId: string; gid: number }> {
   const source = templateId();
-  const drive = driveId();
-  if (!source || !drive) {
+  const robot = serviceAccountEmail();
+  if (!source || !robot) {
     throw new GoogleError("The tracker template isn't set up on this server yet", "not_set_up");
   }
-  const copy = (await googleDrive("POST", `/files/${source}/copy?supportsAllDrives=true`, {
+  const copy = (await googleDrive("POST", `/files/${source}/copy`, {
     name: `Internship Tracker${memberName ? ` - ${memberName}` : ""}`,
-    parents: [drive],
   })) as { id?: string };
   if (!copy.id) throw new GoogleError("Google had a problem. Try again", "failed");
 
   try {
+    const message = encodeURIComponent(
+      "Your internship tracker for the chapter app. Add a row for each job you apply to.",
+    );
+    // The robot first, quietly: the app reads the sheet as the robot.
+    await googleDrive("POST", `/files/${copy.id}/permissions?sendNotificationEmail=false`, {
+      type: "user",
+      role: "reader",
+      emailAddress: robot,
+    });
     await googleDrive(
       "POST",
-      `/files/${copy.id}/permissions?supportsAllDrives=true&sendNotificationEmail=true&emailMessage=${encodeURIComponent(
-        "Your internship tracker for the chapter app. Add a row for each job you apply to.",
-      )}`,
+      `/files/${copy.id}/permissions?sendNotificationEmail=true&emailMessage=${message}`,
       { type: "user", role: "writer", emailAddress: memberEmail },
     );
     const tabs = await listTabs(copy.id);
-    if (tabs.length === 0) throw new GoogleError("The template has no tab", "failed");
+    if (tabs.length === 0) throw new GoogleError("The template has no tab", "not_set_up");
     return { sheetId: copy.id, gid: tabs[0].gid };
   } catch (error) {
     await deleteOwnedSheet(copy.id);

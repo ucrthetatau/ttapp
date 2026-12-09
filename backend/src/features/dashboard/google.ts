@@ -2,7 +2,7 @@
 // access officers gave it (Viewer on the sheets, "See all event details" on the calendars).
 // The key is a server setting, GOOGLE_SERVICE_ACCOUNT_JSON; it is never stored in the
 // database, logged, or sent to the browser.
-import { GoogleAuth } from "google-auth-library";
+import { GoogleAuth, OAuth2Client } from "google-auth-library";
 
 const TIMEOUT_MS = 8000;
 const SCOPES = [
@@ -115,26 +115,43 @@ export function clearGoogleCache() {
 // ---------------------------------------------------------------------------------------
 // Google Drive: making copies of the internship template (Leaderboard "Make my tracker")
 // ---------------------------------------------------------------------------------------
-// Drive needs a wider permission than reading sheets, so it gets its own token (the dashboard
-// token above never carries it). The robot only ever touches files it made itself and the
-// template officers shared with it.
-const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
-let driveAuth: GoogleAuth | undefined;
+// Google does not let a robot (service) account own files, so the copies are made as a real
+// account: the chapter's own Gmail, signed in once with `npm run google:authorize -w backend`.
+// That leaves three server settings (client id and secret from Google Cloud, and the refresh
+// token the script prints). Like the key above, they are never stored in the database, logged,
+// or sent to the browser. This account's Drive only holds the members' tracker sheets.
+let drive: OAuth2Client | null | undefined;
 
-/** Call the Drive API as the chapter's robot account. Returns the JSON answer (null if none). */
+function loadDrive(): OAuth2Client | null {
+  if (drive !== undefined) return drive;
+  const id = process.env.GOOGLE_OAUTH_CLIENT_ID;
+  const secret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+  const refresh = process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
+  if (!id || !secret || !refresh) {
+    drive = null;
+    return drive;
+  }
+  drive = new OAuth2Client(id, secret);
+  drive.setCredentials({ refresh_token: refresh });
+  return drive;
+}
+
+/** True when the chapter account's login is set up on this server. */
+export const driveConfigured = () => loadDrive() !== null;
+
+/** Call the Drive API as the chapter account. Returns the JSON answer (null if none). */
 export async function googleDrive(
   method: "POST" | "DELETE",
   path: string,
   body?: unknown,
 ): Promise<unknown> {
-  const account = load();
-  if (!account) {
+  const client = loadDrive();
+  if (!client) {
     throw new GoogleError("Google isn't set up on the server yet", "not_set_up");
   }
-  driveAuth ??= new GoogleAuth({ credentials: account.key, scopes: [DRIVE_SCOPE] });
   let res: Response;
   try {
-    const token = await driveAuth.getAccessToken();
+    const { token } = await client.getAccessToken();
     res = await fetch(`https://www.googleapis.com/drive/v3${path}`, {
       method,
       headers: {
@@ -155,7 +172,7 @@ export async function googleDrive(
     // Never the response body: it can name files. The status is enough to debug.
     console.error(`Google Drive answered ${res.status} for ${method} ${path.split("?")[0]}`);
     throw new GoogleError(
-      "Google says this account can't use Drive for that. Check that the Drive API is on and the template is shared with the app's address",
+      "Google says the chapter account can't do that. Check that the template is shared with it",
       "no_access",
     );
   }
