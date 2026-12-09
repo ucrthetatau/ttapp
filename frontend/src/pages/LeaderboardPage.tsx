@@ -15,7 +15,6 @@ import {
 } from "../internships/api.ts";
 import type { Result } from "../internships/api.ts";
 import { WIN_TEXT, appliedText, weeksText } from "../internships/format.ts";
-import Milestones from "../internships/Milestones.tsx";
 import { readSetup, saveSetup } from "../internships/setup.ts";
 import WeekBar from "../internships/WeekBar.tsx";
 import Wins from "../internships/Wins.tsx";
@@ -259,6 +258,8 @@ function YourTracker({
   const [details, setDetails] = useState(false);
   const [changing, setChanging] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalText, setGoalText] = useState("");
 
   async function run(label: string, action: () => Promise<Result>) {
     setBusy(label);
@@ -267,6 +268,23 @@ function YourTracker({
     setBusy(null);
     if (result.ok) apply(result);
     else setMessage(result.message);
+  }
+
+  const goalValue = Number(goalText);
+  const goalValid =
+    Number.isInteger(goalValue) && goalValue >= 1 && goalValue <= MAX_WEEKLY_GOAL;
+
+  async function saveGoal() {
+    setBusy("goal");
+    setMessage(null);
+    const result = await setGoal(goalValue);
+    setBusy(null);
+    if (result.ok) {
+      apply(result);
+      setEditingGoal(false);
+    } else {
+      setMessage(result.message);
+    }
   }
 
   return (
@@ -296,10 +314,59 @@ function YourTracker({
 
       <div>
         <WeekBar done={me.weekApplications} goal={me.goal} />
-        <p className="mt-2 text-[15px] text-ink/70">
-          {me.weekApplications} of {me.goal} this week
-          {me.streak > 0 && ` · ${weeksText(me.streak)} streak`}
-        </p>
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <p className="text-[15px] text-ink/70">
+            {me.weekApplications} of {me.goal} this week
+            {me.streak > 0 && ` · ${weeksText(me.streak)} streak`}
+          </p>
+          {!editingGoal && (
+            <button
+              type="button"
+              onClick={() => {
+                setGoalText(String(me.goal));
+                setEditingGoal(true);
+              }}
+              className="btn-small shrink-0"
+            >
+              Edit goal
+            </button>
+          )}
+        </div>
+        {editingGoal && (
+          <form
+            className="mt-3 flex items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (goalValid) void saveGoal();
+            }}
+          >
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_WEEKLY_GOAL}
+              value={goalText}
+              onChange={(event) => setGoalText(event.target.value)}
+              aria-label={`Applications per week (1 to ${MAX_WEEKLY_GOAL})`}
+              className="field min-w-0 flex-1 rounded-2xl border-transparent"
+              autoFocus
+            />
+            <button
+              type="submit"
+              disabled={busy !== null || !goalValid}
+              className="btn-small bg-gold-400 text-maroon-900 disabled:opacity-50"
+            >
+              {busy === "goal" ? "Saving…" : "Save"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingGoal(false)}
+              className="btn-small"
+            >
+              Cancel
+            </button>
+          </form>
+        )}
       </div>
 
       {me.syncError && (
@@ -346,39 +413,6 @@ function YourTracker({
 
       {details && (
         <div className="space-y-5">
-          <p className="text-[15px] text-ink/70">
-            Your pipeline: {me.counts.assessment} online{" "}
-            {me.counts.assessment === 1 ? "assessment" : "assessments"} ·{" "}
-            {me.counts.interview} {me.counts.interview === 1 ? "interview" : "interviews"} ·{" "}
-            {me.counts.offer} {me.counts.offer === 1 ? "offer" : "offers"}. Only you see this.
-          </p>
-
-          <Milestones items={me.milestones} />
-
-          <div className="flex items-center justify-between gap-3 text-[15px] text-ink">
-            <span>Weekly goal: {me.goal} applications</span>
-            <span className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-label="Lower weekly goal"
-                disabled={busy !== null || me.goal <= 1}
-                onClick={() => void run("goal", () => setGoal(me.goal - 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-tint font-bold text-ink disabled:opacity-40"
-              >
-                −
-              </button>
-              <button
-                type="button"
-                aria-label="Raise weekly goal"
-                disabled={busy !== null || me.goal >= MAX_WEEKLY_GOAL}
-                onClick={() => void run("goal", () => setGoal(me.goal + 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-tint font-bold text-ink disabled:opacity-40"
-              >
-                +
-              </button>
-            </span>
-          </div>
-
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
