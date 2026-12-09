@@ -1,6 +1,8 @@
 import {
+  COMPANY_HEADER,
   DEFAULT_WEEKLY_GOAL,
   MAX_WEEKLY_GOAL,
+  RINGS_START,
   SHEET_HEADERS,
   WIN_STAGES,
 } from "@ttapp/shared";
@@ -18,13 +20,14 @@ import { requireLogin } from "../../common/auth.ts";
 import { db } from "../../common/db/client.ts";
 import {
   internshipApplications,
+  internshipRingAnnouncements,
   internshipWins,
   internshipTrackers,
   members,
 } from "../../common/db/schema.ts";
 import { requirePermission } from "../../common/permissions.ts";
 import { notPotentialNewMember } from "../../common/pnm.ts";
-import { pushOfferShout } from "../../common/push.ts";
+import { pushOfferShout, pushToMember } from "../../common/push.ts";
 import { validateBody } from "../../common/validate.ts";
 import { GoogleError, driveConfigured, serviceAccountEmail } from "../dashboard/google.ts";
 import { parseSheetLink, sheetUrl } from "../dashboard/sheets.ts";
@@ -32,10 +35,15 @@ import { readInternshipSheet } from "./sheet.ts";
 import { makeTrackerSheet, templateId } from "./template.ts";
 import type { Application, SheetRead } from "./sheet.ts";
 import {
+  addDays,
   countsByStage,
+  currentRings,
   milestones,
   pacificToday,
+  publicBadges,
   rankOf,
+  ringHistory,
+  ringsForWeek,
   streak,
   weekApplications,
   weekStart,
@@ -186,6 +194,7 @@ async function boardPeople() {
       name: members.name,
       email: members.email,
       pictureUrl: members.pictureUrl,
+      weeklyGoal: internshipTrackers.weeklyGoal,
     })
     .from(internshipTrackers)
     .innerJoin(members, eq(members.id, internshipTrackers.memberId))
@@ -223,7 +232,7 @@ async function buildMe(memberId: string): Promise<MyInternships> {
       templateId() !== null && driveConfigured() && serviceAccountEmail() !== null,
     ownedByApp: tracker?.ownedByApp ?? false,
     sheetUrl: tracker ? sheetUrl(tracker.sheetId, tracker.sheetGid) : null,
-    headers: Object.values(SHEET_HEADERS),
+    headers: [COMPANY_HEADER, ...Object.values(SHEET_HEADERS)],
     goal,
     lastSyncedAt: tracker?.lastSyncedAt?.toISOString() ?? null,
     syncError: tracker?.lastError ?? null,
@@ -444,6 +453,46 @@ internshipsRouter.post(
   },
 );
 
+const PLACE_TEXT = { gold: "gold", silver: "silver", bronze: "bronze" } as const;
+let announcedWeek = ""; // the last week this server already checked, so most requests skip the query
+
+/**
+ * On the first board request after a week ends, tell last week's top three, once. The week's row
+ * is inserted first and only the request that inserted it sends, so two requests or two servers
+ * cannot both announce it. Weeks before RINGS_START are never announced.
+ */
+async function announceRings(
+  people: Array<{ memberId: string }>,
+  byMember: Map<string, Application[]>,
+  today: string,
+): Promise<void> {
+  const lastWeek = addDays(weekStart(today), -7);
+  if (lastWeek < RINGS_START || announcedWeek === lastWeek) return;
+  try {
+    const inserted = await db
+      .insert(internshipRingAnnouncements)
+      .values({ weekStart: lastWeek })
+      .onConflictDoNothing()
+      .returning({ weekStart: internshipRingAnnouncements.weekStart });
+    announcedWeek = lastWeek;
+    if (inserted.length === 0) return;
+    const counts = new Map(
+      people.map((p) => [p.memberId, weekApplications(byMember.get(p.memberId) ?? [], lastWeek)]),
+    );
+    for (const [memberId, place] of ringsForWeek(counts)) {
+      const n = counts.get(memberId) ?? 0;
+      await pushToMember(memberId, {
+        title: `You took ${PLACE_TEXT[place]} last week`,
+        body: `${n} ${n === 1 ? "application" : "applications"}. Nice work.`,
+        url: "/leaderboard",
+        tag: `ring-${lastWeek}`,
+      });
+    }
+  } catch (error) {
+    console.error("Internships: could not announce the ring winners", error);
+  }
+}
+
 // GET /api/internships/board: names and how many jobs each person applied to, nothing else.
 // Company, role and the stages are never read here, only the saved Applied dates, and only
 // counted. Shared wins (name and stage) come with it.
@@ -453,19 +502,27 @@ internshipsRouter.get(
   requirePermission("internships.view"),
   async (req, res) => {
     const { member } = req.auth!;
-    const monday = weekStart(pacificToday());
+    const today = pacificToday();
+    const monday = weekStart(today);
     const people = await boardPeople();
     const byMember = await loadApplications(people.map((p) => p.memberId));
+    const rings = currentRings(byMember, today);
+    const history = ringHistory(byMember, today);
     const entries: BoardEntry[] = people.map((p) => {
       const apps = byMember.get(p.memberId) ?? [];
+      const past = history.get(p.memberId) ?? { gold: 0, silver: 0, bronze: 0 };
       return {
         memberId: p.memberId,
         name: displayName(p.name, p.email),
         pictureUrl: p.pictureUrl,
         applied: apps.length,
         weekApplied: weekApplications(apps, monday),
+        ring: rings.get(p.memberId) ?? null,
+        ringWeeks: past,
+        badges: publicBadges(apps.length, streak(apps, p.weeklyGoal, today), past),
       };
     });
+    void announceRings(people, byMember, today);
 
     const since = new Date(Date.now() - WIN_DAYS * 86_400_000);
     const winRows = await db

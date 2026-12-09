@@ -1,6 +1,7 @@
 // Reading a member's internship sheet. The sheet is theirs and holds company names; we only
 // ever pull out the four stage dates and drop everything else straight away.
 import {
+  COMPANY_HEADER,
   INTERNSHIP_STAGES,
   MAX_APPLICATIONS,
   SHEET_HEADERS,
@@ -82,6 +83,7 @@ export function parseSheet(
   ) as Record<InternshipStage, string>;
   let headerRow = -1;
   let columns: Record<InternshipStage, number> | null = null;
+  let companyColumn = -1;
   for (let r = 0; r < Math.min(rows.length, HEADER_SEARCH_ROWS); r++) {
     const titles = rows[r].map(norm);
     if (titles.includes(wanted.applied)) {
@@ -89,6 +91,7 @@ export function parseSheet(
       const found = {} as Record<InternshipStage, number>;
       for (const stage of INTERNSHIP_STAGES) found[stage] = titles.indexOf(wanted[stage]);
       columns = found;
+      companyColumn = titles.indexOf(norm(COMPANY_HEADER));
       break;
     }
   }
@@ -106,6 +109,10 @@ export function parseSheet(
     );
   }
 
+  if (companyColumn < 0) {
+    throw new GoogleError(`The sheet is missing the column "${COMPANY_HEADER}"`, "failed");
+  }
+
   const limit = latestAllowed(today);
   const applications: Application[] = [];
   const skipped: SkippedRow[] = [];
@@ -121,6 +128,11 @@ export function parseSheet(
       dates[stage] = parseDate(cells[columns[stage]]);
     }
     if (INTERNSHIP_STAGES.every((stage) => dates[stage] === null)) continue; // a blank row
+    // Only whether a company is typed matters; the name itself is never kept.
+    if (String(cells[companyColumn] ?? "").trim() === "") {
+      skip(rowNumber, "No company typed");
+      continue;
+    }
     const badStage = INTERNSHIP_STAGES.find((stage) => dates[stage] === "bad");
     if (badStage) {
       skip(rowNumber, `${SHEET_HEADERS[badStage]} isn't a date`);

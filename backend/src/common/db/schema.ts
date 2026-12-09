@@ -497,6 +497,13 @@ export const internshipApplications = pgTable(
   (t) => [index("internship_applications_by_member").on(t.memberId)],
 ).enableRLS();
 
+// One row per week whose ring winners have been told by push. The row is inserted first, and
+// only the request that inserted it sends, so a week is announced at most once.
+export const internshipRingAnnouncements = pgTable("internship_ring_announcements", {
+  weekStart: date("week_start", { mode: "string" }).primaryKey(),
+  sentAt: createdAt(),
+}).enableRLS();
+
 // A win: a new online assessment, interview or offer the member's sheet showed. The tracker
 // asks "share it with the chapter?"; either answer is saved here so they are not asked again.
 // shared = true puts it in the Wins feed (name and stage only, never the company). stage_count

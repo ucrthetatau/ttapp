@@ -1,4 +1,4 @@
-import type { BoardResponse, MyInternships, WinStage } from "@ttapp/shared";
+import type { BoardBadge, BoardResponse, MyInternships, WinStage } from "@ttapp/shared";
 import { MAX_WEEKLY_GOAL } from "@ttapp/shared";
 import { useEffect, useState } from "react";
 import Avatar from "../components/Avatar.tsx";
@@ -17,6 +17,7 @@ import type { Result } from "../internships/api.ts";
 import { WIN_TEXT, appliedText, weeksText } from "../internships/format.ts";
 import { readSetup, saveSetup } from "../internships/setup.ts";
 import WeekBar from "../internships/WeekBar.tsx";
+import { ICONS } from "../internships/Milestones.tsx";
 import Wins from "../internships/Wins.tsx";
 import { timeAgo } from "../posts/time.ts";
 
@@ -468,8 +469,35 @@ function YourTracker({
   );
 }
 
+// A small round badge icon: the board shows the rarest two next to a name.
+function BadgeDot({ badge }: { badge: BoardBadge }) {
+  return (
+    <span
+      title={badge.label}
+      aria-label={badge.label}
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold-400 text-maroon-900"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {ICONS[badge.key]}
+      </svg>
+    </span>
+  );
+}
+
 function Board({ board }: { board: BoardResponse }) {
   const [period, setPeriod] = useState<"week" | "all">("week");
+  // Tapping a row opens everything that person has earned.
+  const [open, setOpen] = useState<string | null>(null);
   const count = (e: BoardResponse["entries"][number]) =>
     period === "all" ? e.applied : e.weekApplied;
   const sorted = [...board.entries].sort(
@@ -505,21 +533,61 @@ function Board({ board }: { board: BoardResponse }) {
         <ol className="panel mt-4 space-y-1">
           {sorted.map((entry) => {
             const mine = entry.memberId === board.myId;
+            const expanded = open === entry.memberId;
+            const weeks = entry.ringWeeks;
             return (
               <li
                 key={entry.memberId}
-                className={`-mx-2 flex items-center gap-3 rounded-2xl px-3 py-2 ${mine ? "bg-gold-tint" : ""}`}
+                className={`-mx-2 rounded-2xl px-3 ${mine ? "bg-gold-tint" : ""}`}
               >
-                <span className="w-6 text-right text-[17px] font-bold text-ink/70 tabular-nums">
-                  {rankOf(count(entry))}
-                </span>
-                <Avatar name={entry.name} picture={entry.pictureUrl} size={40} />
-                <span className="min-w-0 flex-1 truncate text-lg font-bold text-ink">
-                  {mine ? "You" : entry.name}
-                </span>
-                <span className="text-lg font-bold whitespace-nowrap text-ink tabular-nums">
-                  {appliedText(count(entry))}
-                </span>
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setOpen(expanded ? null : entry.memberId)}
+                  className="flex min-h-14 w-full items-center gap-3 py-1 text-left"
+                >
+                  <span className="w-6 text-right text-[17px] font-bold text-ink/70 tabular-nums">
+                    {rankOf(count(entry))}
+                  </span>
+                  <Avatar
+                    name={entry.name}
+                    picture={entry.pictureUrl}
+                    size={40}
+                    ring={entry.ring}
+                  />
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="truncate text-lg font-bold text-ink">
+                      {mine ? "You" : entry.name}
+                    </span>
+                    {entry.badges.slice(0, 2).map((badge) => (
+                      <BadgeDot key={badge.key} badge={badge} />
+                    ))}
+                  </span>
+                  <span className="text-lg font-bold whitespace-nowrap text-ink tabular-nums">
+                    {appliedText(count(entry))}
+                  </span>
+                </button>
+                {expanded && (
+                  <div className="pb-3 pl-9 text-[15px] text-ink/80">
+                    {entry.badges.length === 0 ? (
+                      <p>No badges yet.</p>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {entry.badges.map((badge) => (
+                          <li key={badge.key} className="flex items-center gap-2">
+                            <BadgeDot badge={badge} />
+                            {badge.label}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {weeks.gold + weeks.silver + weeks.bronze > 0 && (
+                      <p className="mt-2 text-ink/60">
+                        Past weeks: {weeks.gold} gold · {weeks.silver} silver · {weeks.bronze} bronze
+                      </p>
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}

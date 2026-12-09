@@ -4,7 +4,19 @@ import type { ReactNode } from "react";
 
 // One icon per milestone, drawn to match what it celebrates. The name shows when you hover
 // (the browser's tooltip) and when you tap or focus one, which is how phones get it.
-const ICONS: Record<string, ReactNode> = {
+export const ICONS: Record<string, ReactNode> = {
+  // A star: fifty applications.
+  "fifty-applications": (
+    <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" />
+  ),
+  // A flame again for the longer streak.
+  "eight-week-streak": (
+    <path d="M12 3c.6 3.5 5 4.8 5 10a5 5 0 0 1-10 0c0-1.8.8-3 1.8-4 .2 1.7 1 2.6 2 2.6C10.5 8.5 11 6 12 3Z" />
+  ),
+  // A medal: weeks finished in a ring place.
+  "gold-weeks": <MedalPath />,
+  "silver-weeks": <MedalPath />,
+  "bronze-weeks": <MedalPath />,
   // A paper plane: the first application sent.
   "first-application": <path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z" />,
   // A stack: ten applications piling up.
@@ -43,6 +55,15 @@ const ICONS: Record<string, ReactNode> = {
     <path d="M12 3c.6 3.5 5 4.8 5 10a5 5 0 0 1-10 0c0-1.8.8-3 1.8-4 .2 1.7 1 2.6 2 2.6C10.5 8.5 11 6 12 3Z" />
   ),
 };
+
+function MedalPath() {
+  return (
+    <>
+      <circle cx="12" cy="14" r="5.5" />
+      <path d="m8.5 9.5-2-6.5h4l1.5 4M15.5 9.5l2-6.5h-4l-1.5 4" />
+    </>
+  );
+}
 
 export default function Milestones({ items }: { items: Milestone[] }) {
   const [picked, setPicked] = useState<string | null>(null);

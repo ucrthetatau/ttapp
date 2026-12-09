@@ -1,4 +1,12 @@
 import { useState } from "react";
+import type { RingPlace } from "@ttapp/shared";
+
+// The ring colours for the week's top three, drawn as a gap and then a band around the picture.
+const RING_COLORS: Record<RingPlace, string> = {
+  gold: "#f2c14e",
+  silver: "#d3d8e0",
+  bronze: "#cd7f32",
+};
 
 // First letter of the first and last word of a name: "Dana Lee" -> "DL", "Cher" -> "C". For an
 // email (a member with no name) it uses the part before the @.
@@ -16,13 +24,21 @@ export default function Avatar({
   name,
   picture,
   size = 40,
+  ring = null,
 }: {
   name: string;
   picture?: string | null;
   size?: number;
+  ring?: RingPlace | null;
 }) {
   const [broken, setBroken] = useState(false);
-  const style = { width: size, height: size };
+  const style: React.CSSProperties = { width: size, height: size };
+  if (ring) {
+    // A 3px band with a 2px gap showing the background; the margin keeps neighbours off it.
+    style.outline = `3px solid ${RING_COLORS[ring]}`;
+    style.outlineOffset = 2;
+    style.margin = 5;
+  }
   // Small circles (the "seen by" row) need smaller letters, or the initials spill out.
   const letterStyle =
     size < 32 ? { ...style, fontSize: Math.round(size * 0.42) } : style;
@@ -31,7 +47,7 @@ export default function Avatar({
     return (
       <img
         src={picture}
-        alt=""
+        alt={ring ? `${ring} ring` : ""}
         style={style}
         // Google's picture host can refuse requests that carry another site as the referrer.
         referrerPolicy="no-referrer"

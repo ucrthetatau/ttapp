@@ -19,6 +19,9 @@ export const SHEET_HEADERS: Record<InternshipStage, string> = {
   offer: "Offer",
 };
 
+/** The Company column title. A row only counts if this cell has something typed in it. */
+export const COMPANY_HEADER = "Company";
+
 /** The most applications counted per member; the rest are ignored. */
 export const MAX_APPLICATIONS = 300;
 export const DEFAULT_WEEKLY_GOAL = 3;
@@ -28,6 +31,16 @@ export const MAX_WEEKLY_GOAL = 25;
 export const WIN_STAGES = ["assessment", "interview", "offer"] as const;
 export type WinStage = (typeof WIN_STAGES)[number];
 
+/** Rings: the week's top three get one, but only with at least this many applications. */
+export const MIN_RING_APPLICATIONS = 3;
+/** The first Monday rings count from, so earlier weeks never change anyone's history. */
+export const RINGS_START = "2026-12-07";
+
+export type RingPlace = "gold" | "silver" | "bronze";
+
+/** A public badge. Listed rarest first. Only things every brother may see (never a stage). */
+export type BoardBadge = { key: string; label: string };
+
 /** One person on the board. Only what every brother may see. */
 export type BoardEntry = {
   memberId: string;
@@ -35,6 +48,9 @@ export type BoardEntry = {
   pictureUrl: string | null;
   applied: number; // all time: jobs applied to
   weekApplied: number; // this week (Monday to Sunday, Pacific)
+  ring: RingPlace | null; // this week's place, if in the top three with enough applications
+  ringWeeks: Record<RingPlace, number>; // past weeks finished in each place
+  badges: BoardBadge[]; // everything earned, rarest first; the board shows the first two
 };
 
 /** A shared win in the feed, newest first, kept for 7 days. Never names the company. */

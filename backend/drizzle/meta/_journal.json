@@ -169,6 +169,13 @@
       "when": 1796812160353,
       "tag": "0023_internship_owned_sheet",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796815083968,
+      "tag": "0024_internship_ring_announcements",
+      "breakpoints": true
     }
   ]
 }
