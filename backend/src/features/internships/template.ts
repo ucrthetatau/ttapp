@@ -10,10 +10,20 @@ export function templateId(): string | null {
   return /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/.exec(url)?.[1] ?? null;
 }
 
+/**
+ * The shared drive the copies are made in (INTERNSHIP_DRIVE_ID). Google does not let a robot
+ * account own files in its own Drive, but a file in a shared drive belongs to the drive, so the
+ * robot (a Content manager of it) can make them there. Null if not set up.
+ */
+export function driveId(): string | null {
+  const id = (process.env.INTERNSHIP_DRIVE_ID ?? "").trim();
+  return /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : null;
+}
+
 /** Removes a sheet the robot made. Best effort: a failure is logged, never thrown. */
 export async function deleteOwnedSheet(sheetId: string): Promise<void> {
   try {
-    await googleDrive("DELETE", `/files/${encodeURIComponent(sheetId)}`);
+    await googleDrive("DELETE", `/files/${encodeURIComponent(sheetId)}?supportsAllDrives=true`);
   } catch (error) {
     console.error(
       "Internships: could not delete a tracker sheet:",
@@ -31,18 +41,20 @@ export async function makeTrackerSheet(
   memberName: string | null,
 ): Promise<{ sheetId: string; gid: number }> {
   const source = templateId();
-  if (!source) {
+  const drive = driveId();
+  if (!source || !drive) {
     throw new GoogleError("The tracker template isn't set up on this server yet", "not_set_up");
   }
-  const copy = (await googleDrive("POST", `/files/${source}/copy`, {
+  const copy = (await googleDrive("POST", `/files/${source}/copy?supportsAllDrives=true`, {
     name: `Internship Tracker${memberName ? ` - ${memberName}` : ""}`,
+    parents: [drive],
   })) as { id?: string };
   if (!copy.id) throw new GoogleError("Google had a problem. Try again", "failed");
 
   try {
     await googleDrive(
       "POST",
-      `/files/${copy.id}/permissions?sendNotificationEmail=true&emailMessage=${encodeURIComponent(
+      `/files/${copy.id}/permissions?supportsAllDrives=true&sendNotificationEmail=true&emailMessage=${encodeURIComponent(
         "Your internship tracker for the chapter app. Add a row for each job you apply to.",
       )}`,
       { type: "user", role: "writer", emailAddress: memberEmail },
