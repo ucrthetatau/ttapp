@@ -1,29 +1,56 @@
-import type { BoardResponse, MyInternships } from "@ttapp/shared";
-import { MAX_WEEKLY_GOAL, STAGE_POINTS } from "@ttapp/shared";
+import type { BoardResponse, MyInternships, WinStage } from "@ttapp/shared";
+import { MAX_WEEKLY_GOAL } from "@ttapp/shared";
 import { useEffect, useState } from "react";
 import Avatar from "../components/Avatar.tsx";
 import SectionTitle from "../components/SectionTitle.tsx";
 import { Skeleton } from "../components/Skeleton.tsx";
 import { useCard } from "../dashboard/useCard.ts";
 import {
-  announceOffer,
+  answerWin,
   connectSheet,
   disconnectSheet,
   refreshSheet,
   setGoal,
 } from "../internships/api.ts";
 import type { Result } from "../internships/api.ts";
-import { pointsText, weeksText } from "../internships/format.ts";
+import { WIN_TEXT, appliedText, weeksText } from "../internships/format.ts";
 import Milestones from "../internships/Milestones.tsx";
+import { readSetup, saveSetup } from "../internships/setup.ts";
 import WeekBar from "../internships/WeekBar.tsx";
+import Wins from "../internships/Wins.tsx";
 import { timeAgo } from "../posts/time.ts";
 
-// /leaderboard: your internship tracker on top, then the chapter's board. The applications live
-// in a Google Sheet the member keeps; opening this page re-reads it (the backend decides when
-// that is due). The board shows names and points only.
+// /leaderboard: a slim summary of your own tracker, the chapter's recent wins, and the board.
+// The board ranks by how many jobs each person applied to. The applications live in a Google
+// Sheet each member keeps; opening this page re-reads it (the backend decides when that is due).
 
-// Three steps to connect a sheet. Shown to a brother who has none yet, and kept reachable
-// afterwards through "Change sheet".
+// A numbered step with a tick: done steps are gold, the next one is plain.
+function Step({
+  n,
+  done,
+  children,
+}: {
+  n: number;
+  done: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex gap-3">
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[14px] font-bold ${
+          done ? "bg-gold-400 text-maroon-900" : "bg-ink/10 text-ink/70"
+        }`}
+      >
+        {done ? "✓" : n}
+      </span>
+      <div className="min-w-0 flex-1 text-[15px] text-ink">{children}</div>
+    </li>
+  );
+}
+
+// The three setup steps. The first two are things the app cannot see happen, so they are ticked
+// by the member (and remembered on this phone); the third is done when the sheet connects.
 function SetupSteps({
   me,
   onDone,
@@ -31,9 +58,27 @@ function SetupSteps({
   me: MyInternships;
   onDone: (result: Result) => void;
 }) {
+  const [progress, setProgress] = useState(readSetup);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedAddress, setCopiedAddress] = useState(false);
+
+  function update(next: typeof progress) {
+    setProgress(next);
+    saveSetup(next);
+  }
+
+  async function copyAddress() {
+    if (!me.serviceAccountEmail) return;
+    try {
+      await navigator.clipboard.writeText(me.serviceAccountEmail);
+      setCopiedAddress(true);
+      window.setTimeout(() => setCopiedAddress(false), 2000);
+    } catch {
+      // Clipboard can be blocked; the address is selectable on screen.
+    }
+  }
 
   async function connect() {
     setBusy(true);
@@ -42,6 +87,7 @@ function SetupSteps({
     setBusy(false);
     if (result.ok) {
       setLink("");
+      update({ copied: true, shared: true });
       onDone(result);
     } else {
       setError(result.message);
@@ -50,39 +96,53 @@ function SetupSteps({
 
   return (
     <div className="space-y-4">
-      <ol className="space-y-3 text-[15px] text-ink">
-        <li>
-          <span className="font-bold">1. Get the template.</span>{" "}
+      <ol className="space-y-4">
+        <Step n={1} done={progress.copied}>
+          <p className="font-bold">Make your copy of the template</p>
           {me.templateUrl ? (
             <a
               href={me.templateUrl}
               target="_blank"
               rel="noreferrer"
+              onClick={() => update({ ...progress, copied: true })}
               className="font-semibold text-gold-400 underline underline-offset-2"
             >
               Make a copy
             </a>
           ) : (
-            <span className="text-ink/70">
+            <p className="text-ink/70">
               Make a sheet with these column titles: {me.headers.join(", ")}.
-            </span>
+            </p>
           )}
-        </li>
-        <li>
-          <span className="font-bold">2. Share it</span> with{" "}
+        </Step>
+        <Step n={2} done={progress.shared}>
+          <p className="font-bold">Share it with the app as a Viewer</p>
           {me.serviceAccountEmail ? (
-            <code className="rounded bg-black/25 px-1.5 py-0.5 text-[13px] break-all">
-              {me.serviceAccountEmail}
-            </code>
+            <div className="mt-1.5 flex items-center gap-2">
+              <code className="min-w-0 flex-1 rounded-xl bg-black/25 px-3 py-2 text-[13px] break-all">
+                {me.serviceAccountEmail}
+              </code>
+              <button
+                type="button"
+                onClick={() => {
+                  void copyAddress();
+                  update({ ...progress, shared: true });
+                }}
+                className="btn-small shrink-0"
+              >
+                {copiedAddress ? "Copied" : "Copy"}
+              </button>
+            </div>
           ) : (
-            "the app's address (not set up on this server yet)"
-          )}{" "}
-          as a viewer.
-        </li>
-        <li>
-          <span className="font-bold">3. Paste the link</span> from your
-          browser's address bar, with the tab open.
-        </li>
+            <p className="text-ink/70">
+              The app's address isn't set up on this server yet.
+            </p>
+          )}
+        </Step>
+        <Step n={3} done={false}>
+          <p className="font-bold">Paste your sheet's link</p>
+          <p className="text-ink/70">Open the tab, then copy the address bar.</p>
+        </Step>
       </ol>
       <input
         value={link}
@@ -106,15 +166,49 @@ function SetupSteps({
         </p>
       )}
       <p className="text-[13px] text-ink/70">
-        Points: Applied {STAGE_POINTS.applied}, Online Assessment{" "}
-        {STAGE_POINTS.assessment}, Interview {STAGE_POINTS.interview}, Offer{" "}
-        {STAGE_POINTS.offer}. Only the dates are read. Your company and role
-        stay in your sheet.
+        Only the dates are read. Your company and role stay in your sheet.
       </p>
     </div>
   );
 }
 
+// A new stage the sheet shows, with the choice to tell the chapter.
+function WinPrompt({
+  stage,
+  busy,
+  onAnswer,
+}: {
+  stage: WinStage;
+  busy: boolean;
+  onAnswer: (share: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-gold-tint px-4 py-3">
+      <p className="min-w-0 flex-1 text-[15px] font-semibold text-ink">
+        You {WIN_TEXT[stage]}. Share it with the chapter?
+      </p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onAnswer(true)}
+        className="btn-small bg-gold-400 text-maroon-900"
+      >
+        Share
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onAnswer(false)}
+        className="btn-small"
+      >
+        Not now
+      </button>
+    </div>
+  );
+}
+
+// Your tracker: two lines that fit what you open the page for (how many, where you stand),
+// with everything else under Details.
 function YourTracker({
   me,
   apply,
@@ -124,6 +218,7 @@ function YourTracker({
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [details, setDetails] = useState(false);
   const [changing, setChanging] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
 
@@ -137,66 +232,37 @@ function YourTracker({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {me.pendingWins.map((stage) => (
+        <WinPrompt
+          key={stage}
+          stage={stage}
+          busy={busy !== null}
+          onAnswer={(share) => void run("win", () => answerWin(stage, share))}
+        />
+      ))}
+
       <div className="flex items-end justify-between gap-3">
-        <p className="text-[52px] leading-[0.9] font-bold tracking-[-0.03em] text-ink tabular-nums">
-          {me.points}
+        <p className="text-[34px] leading-none font-bold tracking-[-0.02em] text-ink tabular-nums">
+          {me.applied}
           <span className="ml-1.5 text-[17px] font-semibold tracking-normal text-ink/70">
-            points
+            applied
           </span>
         </p>
-        <p className="text-right text-[15px] font-medium text-ink/70">
-          {me.rank !== null && (
-            <span className="block text-lg font-bold text-ink">
-              #{me.rank} of {me.members}
-            </span>
-          )}
-          {me.weekPoints} this week
-        </p>
+        {me.rank !== null && (
+          <p className="text-[17px] font-bold text-ink">
+            #{me.rank} of {me.members}
+          </p>
+        )}
       </div>
 
       <div>
         <WeekBar done={me.weekApplications} goal={me.goal} />
-        <div className="mt-2 flex items-center justify-between gap-3 text-[15px] text-ink/70">
-          <span>
-            {me.weekApplications} of {me.goal} applications this week
-            {me.streak > 0 && ` · ${weeksText(me.streak)} streak`}
-          </span>
-          <span className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="Lower weekly goal"
-              disabled={busy !== null || me.goal <= 1}
-              onClick={() => void run("goal", () => setGoal(me.goal - 1))}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-tint font-bold text-ink disabled:opacity-40"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              aria-label="Raise weekly goal"
-              disabled={busy !== null || me.goal >= MAX_WEEKLY_GOAL}
-              onClick={() => void run("goal", () => setGoal(me.goal + 1))}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-tint font-bold text-ink disabled:opacity-40"
-            >
-              +
-            </button>
-          </span>
-        </div>
+        <p className="mt-2 text-[15px] text-ink/70">
+          {me.weekApplications} of {me.goal} this week
+          {me.streak > 0 && ` · ${weeksText(me.streak)} streak`}
+        </p>
       </div>
-
-      <Milestones items={me.milestones} />
-
-      {me.canAnnounceOffer && (
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => void run("shout", announceOffer)}
-          className="btn-main min-h-11 w-full"
-        >
-          {busy === "shout" ? "Telling the chapter…" : "Tell the chapter about your offer"}
-        </button>
-      )}
 
       {me.syncError && (
         <p role="alert" className="text-sm text-bad">
@@ -230,51 +296,98 @@ function YourTracker({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => void run("refresh", refreshSheet)}
-          className="btn-small"
-        >
-          {busy === "refresh" ? "Reading…" : "Refresh"}
-        </button>
-        {me.sheetUrl && (
-          <a href={me.sheetUrl} target="_blank" rel="noreferrer" className="btn-small">
-            Open my sheet
-          </a>
-        )}
-        <button
-          type="button"
-          onClick={() => setChanging((open) => !open)}
-          className="btn-small"
-        >
-          Change sheet
-        </button>
-        {me.lastSyncedAt && (
-          <span className="text-[13px] text-ink/60">
-            Updated {timeAgo(me.lastSyncedAt)}
-          </span>
-        )}
-      </div>
+      <button
+        type="button"
+        aria-expanded={details}
+        onClick={() => setDetails((open) => !open)}
+        className="flex min-h-11 w-full items-center justify-between border-t border-ink/10 pt-3 text-[15px] font-semibold text-gold-400"
+      >
+        Details
+        <span aria-hidden="true">{details ? "−" : "+"}</span>
+      </button>
 
-      {changing && (
-        <div className="space-y-4 border-t border-ink/10 pt-4">
-          <SetupSteps
-            me={me}
-            onDone={(result) => {
-              setChanging(false);
-              apply(result);
-            }}
-          />
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => void run("disconnect", disconnectSheet)}
-            className="min-h-11 w-full rounded-full text-[15px] font-semibold text-bad hover:bg-gold-tint disabled:opacity-60"
-          >
-            Disconnect and remove my saved dates
-          </button>
+      {details && (
+        <div className="space-y-5">
+          <p className="text-[15px] text-ink/70">
+            Your pipeline: {me.counts.assessment} online{" "}
+            {me.counts.assessment === 1 ? "assessment" : "assessments"} ·{" "}
+            {me.counts.interview} {me.counts.interview === 1 ? "interview" : "interviews"} ·{" "}
+            {me.counts.offer} {me.counts.offer === 1 ? "offer" : "offers"}. Only you see this.
+          </p>
+
+          <Milestones items={me.milestones} />
+
+          <div className="flex items-center justify-between gap-3 text-[15px] text-ink">
+            <span>Weekly goal: {me.goal} applications</span>
+            <span className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Lower weekly goal"
+                disabled={busy !== null || me.goal <= 1}
+                onClick={() => void run("goal", () => setGoal(me.goal - 1))}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-tint font-bold text-ink disabled:opacity-40"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                aria-label="Raise weekly goal"
+                disabled={busy !== null || me.goal >= MAX_WEEKLY_GOAL}
+                onClick={() => void run("goal", () => setGoal(me.goal + 1))}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-tint font-bold text-ink disabled:opacity-40"
+              >
+                +
+              </button>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void run("refresh", refreshSheet)}
+              className="btn-small"
+            >
+              {busy === "refresh" ? "Reading…" : "Refresh"}
+            </button>
+            {me.sheetUrl && (
+              <a href={me.sheetUrl} target="_blank" rel="noreferrer" className="btn-small">
+                Open my sheet
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setChanging((open) => !open)}
+              className="btn-small"
+            >
+              Change sheet
+            </button>
+            {me.lastSyncedAt && (
+              <span className="text-[13px] text-ink/60">
+                Updated {timeAgo(me.lastSyncedAt)}
+              </span>
+            )}
+          </div>
+
+          {changing && (
+            <div className="space-y-4 border-t border-ink/10 pt-4">
+              <SetupSteps
+                me={me}
+                onDone={(result) => {
+                  setChanging(false);
+                  apply(result);
+                }}
+              />
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void run("disconnect", disconnectSheet)}
+                className="min-h-11 w-full rounded-full text-[15px] font-semibold text-bad hover:bg-gold-tint disabled:opacity-60"
+              >
+                Disconnect and remove my saved dates
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -283,24 +396,17 @@ function YourTracker({
 
 function Board({ board }: { board: BoardResponse }) {
   const [period, setPeriod] = useState<"week" | "all">("week");
-  const sorted = [...board.entries].sort((a, b) =>
-    period === "all"
-      ? b.points - a.points || a.name.localeCompare(b.name)
-      : b.weekPoints - a.weekPoints || b.points - a.points || a.name.localeCompare(b.name),
+  const count = (e: BoardResponse["entries"][number]) =>
+    period === "all" ? e.applied : e.weekApplied;
+  const sorted = [...board.entries].sort(
+    (a, b) => count(b) - count(a) || b.applied - a.applied || a.name.localeCompare(b.name),
   );
-  const shown = (e: (typeof sorted)[number]) =>
-    period === "all" ? e.points : e.weekPoints;
   // Ties share a rank within the board that is showing.
-  const rankOf = (value: number) =>
-    sorted.filter((e) => shown(e) > value).length + 1;
+  const rankOf = (value: number) => sorted.filter((e) => count(e) > value).length + 1;
 
   return (
     <>
-      <div
-        role="tablist"
-        aria-label="Board"
-        className="flex rounded-full bg-bar p-1"
-      >
+      <div role="tablist" aria-label="Board" className="flex rounded-full bg-bar p-1">
         {(["week", "all"] as const).map((value) => (
           <button
             key={value}
@@ -312,23 +418,10 @@ function Board({ board }: { board: BoardResponse }) {
               period === value ? "bg-gold-400 text-maroon-900" : "text-ink/70"
             }`}
           >
-            {value === "week" ? "This week" : "All time"}
+            {value === "week" ? "Applied this week" : "Applied all time"}
           </button>
         ))}
       </div>
-
-      {board.shouts.length > 0 && (
-        <ul className="mt-4 space-y-2">
-          {board.shouts.map((shout) => (
-            <li
-              key={`${shout.memberId}-${shout.at}`}
-              className="rounded-2xl bg-gold-tint px-4 py-3 text-[15px] font-semibold text-ink"
-            >
-              {shout.name} got an internship offer · {timeAgo(shout.at)}
-            </li>
-          ))}
-        </ul>
-      )}
 
       {sorted.length === 0 ? (
         <p className="mt-4 px-1 text-[15px] text-ink/70">
@@ -344,15 +437,14 @@ function Board({ board }: { board: BoardResponse }) {
                 className={`-mx-2 flex items-center gap-3 rounded-2xl px-3 py-2 ${mine ? "bg-gold-tint" : ""}`}
               >
                 <span className="w-6 text-right text-[17px] font-bold text-ink/70 tabular-nums">
-                  {rankOf(shown(entry))}
+                  {rankOf(count(entry))}
                 </span>
                 <Avatar name={entry.name} picture={entry.pictureUrl} size={40} />
                 <span className="min-w-0 flex-1 truncate text-lg font-bold text-ink">
-                  {entry.name}
-                  {mine && <span className="ml-2 text-[13px] text-ink/70">you</span>}
+                  {mine ? "You" : entry.name}
                 </span>
-                <span className="text-lg font-bold text-ink tabular-nums">
-                  {pointsText(shown(entry))}
+                <span className="text-lg font-bold whitespace-nowrap text-ink tabular-nums">
+                  {appliedText(count(entry))}
                 </span>
               </li>
             );
@@ -393,9 +485,8 @@ export default function LeaderboardPage() {
       <div className="panel">
         {mine.state.status === "loading" && me === null && (
           <div role="status" aria-label="Loading your tracker" className="space-y-3">
-            <Skeleton className="h-12 w-1/2" />
+            <Skeleton className="h-9 w-1/2" />
             <Skeleton className="h-3 w-full" />
-            <Skeleton className="h-8 w-full" />
           </div>
         )}
         {mine.state.status === "error" && me === null && (
@@ -406,6 +497,10 @@ export default function LeaderboardPage() {
         {me && me.connected && <YourTracker me={me} apply={apply} />}
         {me && !me.connected && <SetupSteps me={me} onDone={apply} />}
       </div>
+
+      {board.state.status === "loaded" && (
+        <Wins wins={board.state.data.wins} myId={board.state.data.myId} />
+      )}
 
       <SectionTitle>Board</SectionTitle>
       {board.state.status === "loading" && (

@@ -10,7 +10,7 @@ export default function WeekBar({ done, goal }: { done: number; goal: number }) 
       {Array.from({ length: goal }, (_, i) => (
         <span
           key={i}
-          className={`h-2.5 flex-1 rounded-full ${i < done ? "bg-gold-400" : "bg-ink/15"}`}
+          className={`h-2 flex-1 rounded-full ${i < done ? "bg-gold-400" : "bg-ink/15"}`}
         />
       ))}
     </div>

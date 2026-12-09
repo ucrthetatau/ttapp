@@ -494,17 +494,30 @@ export const internshipApplications = pgTable(
   (t) => [index("internship_applications_by_member").on(t.memberId)],
 ).enableRLS();
 
-// "Tell the chapter": a member announced an offer. Kept so the board can show it for a week and
-// so the same offer is not announced twice (offers_count is how many offers they had then).
-export const internshipOfferShouts = pgTable(
-  "internship_offer_shouts",
+// A win: a new online assessment, interview or offer the member's sheet showed. The tracker
+// asks "share it with the chapter?"; either answer is saved here so they are not asked again.
+// shared = true puts it in the Wins feed (name and stage only, never the company). stage_count
+// is how many applications had reached that stage at the time, so the next win for the same
+// stage is a higher count. A baseline row (shared = false) is saved when a sheet is first
+// connected, so old dates are not offered as news.
+export const internshipWins = pgTable(
+  "internship_wins",
   {
     id: id(),
     memberId: uuid("member_id")
       .notNull()
       .references(() => members.id),
-    offersCount: integer("offers_count").notNull(),
+    stage: text("stage").notNull(), // "assessment" | "interview" | "offer"
+    stageCount: integer("stage_count").notNull(),
+    shared: boolean("shared").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index("internship_offer_shouts_by_time").on(t.createdAt)],
+  (t) => [
+    check(
+      "internship_wins_stage",
+      sql`${t.stage} in ('assessment', 'interview', 'offer')`,
+    ),
+    index("internship_wins_by_member").on(t.memberId, t.stage),
+    index("internship_wins_by_time").on(t.createdAt),
+  ],
 ).enableRLS();

@@ -1,5 +1,5 @@
 {
-  "id": "1cbec7b3-e8d4-480e-a3b4-305d42d441d8",
+  "id": "9f759ba1-7ccd-4f7c-a886-befef90a163b",
   "prevId": "7a685e6a-a899-48e1-9355-e67e4c1df8ca",
   "version": "7",
   "dialect": "postgresql",
@@ -446,75 +446,6 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.internship_offer_shouts": {
-      "name": "internship_offer_shouts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "member_id": {
-          "name": "member_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "offers_count": {
-          "name": "offers_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "internship_offer_shouts_by_time": {
-          "name": "internship_offer_shouts_by_time",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "internship_offer_shouts_member_id_members_id_fk": {
-          "name": "internship_offer_shouts_member_id_members_id_fk",
-          "tableFrom": "internship_offer_shouts",
-          "tableTo": "members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "public.internship_trackers": {
       "name": "internship_trackers",
       "schema": "",
@@ -609,6 +540,113 @@
         "internship_trackers_goal": {
           "name": "internship_trackers_goal",
           "value": "\"internship_trackers\".\"weekly_goal\" between 1 and 25"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.internship_wins": {
+      "name": "internship_wins",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stage": {
+          "name": "stage",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stage_count": {
+          "name": "stage_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shared": {
+          "name": "shared",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "internship_wins_by_member": {
+          "name": "internship_wins_by_member",
+          "columns": [
+            {
+              "expression": "member_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "stage",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "internship_wins_by_time": {
+          "name": "internship_wins_by_time",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "internship_wins_member_id_members_id_fk": {
+          "name": "internship_wins_member_id_members_id_fk",
+          "tableFrom": "internship_wins",
+          "tableTo": "members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "internship_wins_stage": {
+          "name": "internship_wins_stage",
+          "value": "\"internship_wins\".\"stage\" in ('assessment', 'interview', 'offer')"
         }
       },
       "isRLSEnabled": true

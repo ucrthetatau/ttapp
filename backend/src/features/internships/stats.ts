@@ -1,7 +1,7 @@
-// The numbers: points, this week's points, the weekly streak and milestones. Pure functions of
+// The numbers: jobs applied, this week's applications, the weekly streak and milestones. Pure functions of
 // the saved dates, so the board is always computed fresh from the saved rows and can never
 // disagree with them.
-import { INTERNSHIP_STAGES, STAGE_POINTS } from "@ttapp/shared";
+import { INTERNSHIP_STAGES } from "@ttapp/shared";
 import type { InternshipStage, Milestone } from "@ttapp/shared";
 import type { Application } from "./sheet.ts";
 
@@ -29,32 +29,6 @@ function addDays(date: string, days: number): string {
 /** The date an application reached a stage, or null if it has not. */
 export function stageDate(app: Application, stage: InternshipStage) {
   return app[stage];
-}
-
-/** All-time points: every stage an application reached earns its points. */
-export function totalPoints(apps: Application[]): number {
-  let total = 0;
-  for (const app of apps) {
-    for (const stage of INTERNSHIP_STAGES) {
-      if (app[stage] !== null) total += STAGE_POINTS[stage];
-    }
-  }
-  return total;
-}
-
-/** Points earned in the week that starts on `monday` (stages dated in that week). */
-export function weekPoints(apps: Application[], monday: string): number {
-  const sunday = addDays(monday, 6);
-  let total = 0;
-  for (const app of apps) {
-    for (const stage of INTERNSHIP_STAGES) {
-      const date = app[stage];
-      if (date !== null && date >= monday && date <= sunday) {
-        total += STAGE_POINTS[stage];
-      }
-    }
-  }
-  return total;
 }
 
 /** Applications sent in the week that starts on `monday`. */
@@ -108,7 +82,7 @@ export function milestones(
   ];
 }
 
-/** Standard competition ranking: ties share a rank (1, 2, 2, 4). `points` is highest first. */
-export function rankOf(points: number[], mine: number): number {
-  return points.filter((p) => p > mine).length + 1;
+/** Standard competition ranking: ties share a rank (1, 2, 2, 4). */
+export function rankOf(values: number[], mine: number): number {
+  return values.filter((v) => v > mine).length + 1;
 }

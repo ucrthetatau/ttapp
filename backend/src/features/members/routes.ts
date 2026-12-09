@@ -30,7 +30,7 @@ import {
   featuredItems,
   posts,
   internshipApplications,
-  internshipOfferShouts,
+  internshipWins,
   internshipTrackers,
   pushSubscriptions,
   roles,
@@ -559,8 +559,8 @@ membersRouter.post(
         .delete(internshipApplications)
         .where(eq(internshipApplications.memberId, target.id));
       await tx
-        .delete(internshipOfferShouts)
-        .where(eq(internshipOfferShouts.memberId, target.id));
+        .delete(internshipWins)
+        .where(eq(internshipWins.memberId, target.id));
       await tx
         .delete(internshipTrackers)
         .where(eq(internshipTrackers.memberId, target.id));

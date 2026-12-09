@@ -1,9 +1,15 @@
-import { DEFAULT_WEEKLY_GOAL, MAX_WEEKLY_GOAL, SHEET_HEADERS } from "@ttapp/shared";
+import {
+  DEFAULT_WEEKLY_GOAL,
+  MAX_WEEKLY_GOAL,
+  SHEET_HEADERS,
+  WIN_STAGES,
+} from "@ttapp/shared";
 import type {
   BoardEntry,
   BoardResponse,
   InternshipStage,
   MyInternships,
+  WinStage,
 } from "@ttapp/shared";
 import { and, desc, eq, gt, inArray, isNull, max } from "drizzle-orm";
 import { Router } from "express";
@@ -12,7 +18,7 @@ import { requireLogin } from "../../common/auth.ts";
 import { db } from "../../common/db/client.ts";
 import {
   internshipApplications,
-  internshipOfferShouts,
+  internshipWins,
   internshipTrackers,
   members,
 } from "../../common/db/schema.ts";
@@ -30,9 +36,7 @@ import {
   pacificToday,
   rankOf,
   streak,
-  totalPoints,
   weekApplications,
-  weekPoints,
   weekStart,
 } from "./stats.ts";
 
@@ -43,7 +47,7 @@ export const internshipsRouter = Router();
 const FRESH_MS = 2 * 60_000;
 // After any read (good or bad), the same member may not trigger another within this.
 const MIN_GAP_MS = 20_000;
-const SHOUT_DAYS = 7;
+const WIN_DAYS = 7;
 
 const lastAttempt = new Map<string, number>();
 const inFlight = new Map<string, Promise<void>>();
@@ -136,6 +140,41 @@ async function getTracker(memberId: string): Promise<Tracker | null> {
   return row ?? null;
 }
 
+/** For each stage, the highest count the member already answered "share it?" for. */
+async function handledCounts(memberId: string): Promise<Map<string, number>> {
+  const rows = await db
+    .select({ stage: internshipWins.stage, top: max(internshipWins.stageCount) })
+    .from(internshipWins)
+    .where(eq(internshipWins.memberId, memberId))
+    .groupBy(internshipWins.stage);
+  return new Map(rows.map((r) => [r.stage, r.top ?? 0]));
+}
+
+/** Stages whose count has grown past what the member already answered for. */
+function pendingFrom(
+  counts: Record<InternshipStage, number>,
+  handled: Map<string, number>,
+): WinStage[] {
+  return WIN_STAGES.filter((stage) => counts[stage] > (handled.get(stage) ?? 0));
+}
+
+/**
+ * Old dates are not news: when a sheet is connected, every stage it already shows is saved as
+ * "not shared", so only stages reached after this point are offered.
+ */
+async function saveBaseline(memberId: string) {
+  const apps = (await loadApplications([memberId])).get(memberId) ?? [];
+  const counts = countsByStage(apps);
+  const handled = await handledCounts(memberId);
+  const rows = pendingFrom(counts, handled).map((stage) => ({
+    memberId,
+    stage,
+    stageCount: counts[stage],
+    shared: false,
+  }));
+  if (rows.length > 0) await db.insert(internshipWins).values(rows);
+}
+
 /** Everyone on the board: active brothers with a tracker. Public columns only, by name. */
 async function boardPeople() {
   return db
@@ -160,22 +199,16 @@ async function buildMe(memberId: string): Promise<MyInternships> {
   const monday = weekStart(today);
   const people = await boardPeople();
   const byMember = await loadApplications(people.map((p) => p.memberId));
-  const everyone = people.map((p) => totalPoints(byMember.get(p.memberId) ?? []));
+  const everyone = people.map((p) => (byMember.get(p.memberId) ?? []).length);
 
   const apps = byMember.get(memberId) ?? [];
   const counts = countsByStage(apps);
   const goal = tracker?.weeklyGoal ?? DEFAULT_WEEKLY_GOAL;
   const currentStreak = streak(apps, goal, today);
-  const points = totalPoints(apps);
-
-  let canAnnounceOffer = false;
-  if (tracker && counts.offer > 0) {
-    const [last] = await db
-      .select({ top: max(internshipOfferShouts.offersCount) })
-      .from(internshipOfferShouts)
-      .where(eq(internshipOfferShouts.memberId, memberId));
-    canAnnounceOffer = counts.offer > (last?.top ?? 0);
-  }
+  const applied = apps.length;
+  const pendingWins = tracker
+    ? pendingFrom(counts, await handledCounts(memberId))
+    : [];
 
   return {
     connected: tracker !== null,
@@ -190,14 +223,13 @@ async function buildMe(memberId: string): Promise<MyInternships> {
     syncError: tracker?.lastError ?? null,
     skipped: tracker?.skipped ?? [],
     counts: counts as Record<InternshipStage, number>,
-    points,
-    weekPoints: weekPoints(apps, monday),
+    applied,
     weekApplications: weekApplications(apps, monday),
     streak: currentStreak,
-    rank: tracker ? rankOf(everyone, points) : null,
+    rank: tracker ? rankOf(everyone, applied) : null,
     members: people.length,
     milestones: milestones(counts, currentStreak),
-    canAnnounceOffer,
+    pendingWins,
   };
 }
 
@@ -264,7 +296,13 @@ internshipsRouter.put(
       read = await readInternshipSheet(parsed.id, parsed.gid, pacificToday());
     } catch (error) {
       if (!(error instanceof GoogleError)) throw error;
-      res.status(400).json({ error: error.message });
+      const account = serviceAccountEmail();
+      res.status(400).json({
+        error:
+          error.reason === "no_access"
+            ? `You haven't shared the sheet yet. Share it with ${account ?? "the app's address"} as a Viewer, then connect again`
+            : error.message,
+      });
       return;
     }
     await db
@@ -275,6 +313,7 @@ internshipsRouter.put(
         set: { sheetId: parsed.id, sheetGid: parsed.gid },
       });
     await saveRead(member.id, read);
+    await saveBaseline(member.id);
     res.json(await buildMe(member.id));
   },
 );
@@ -322,30 +361,41 @@ internshipsRouter.put(
   },
 );
 
-// POST /api/internships/me/announce-offer: "Tell the chapter". Allowed once per new offer. The
-// message names you and never the company.
+const winBody = z.object({
+  stage: z.enum(WIN_STAGES),
+  share: z.boolean(),
+});
+
+// POST /api/internships/me/wins: answer "share it with the chapter?" for a new stage. Either
+// answer is saved so you are not asked again. A shared win goes in the Wins feed (name and
+// stage, never the company); a shared offer also sends a push.
 internshipsRouter.post(
-  "/me/announce-offer",
+  "/me/wins",
   requireLogin,
   requirePermission("internships.manageOwn"),
+  validateBody(winBody),
   async (req, res) => {
     const { member } = req.auth!;
+    const { stage, share } = req.body as z.infer<typeof winBody>;
     const me = await buildMe(member.id);
-    if (!me.canAnnounceOffer) {
-      res.status(409).json({ error: "There's no new offer to announce" });
+    if (!me.pendingWins.includes(stage)) {
+      res.status(409).json({ error: "There's nothing new to share for that" });
       return;
     }
-    const [shout] = await db
-      .insert(internshipOfferShouts)
-      .values({ memberId: member.id, offersCount: me.counts.offer })
-      .returning({ id: internshipOfferShouts.id });
-    void pushOfferShout(shout.id, member.id, member.name); // never throws
+    const [win] = await db
+      .insert(internshipWins)
+      .values({ memberId: member.id, stage, stageCount: me.counts[stage], shared: share })
+      .returning({ id: internshipWins.id });
+    if (share && stage === "offer") {
+      void pushOfferShout(win.id, member.id, member.name); // never throws
+    }
     res.json(await buildMe(member.id));
   },
 );
 
-// GET /api/internships/board: names and points, nothing else. Company, role and any detail
-// about one application are never read here, only the saved dates, and only summed.
+// GET /api/internships/board: names and how many jobs each person applied to, nothing else.
+// Company, role and the stages are never read here, only the saved Applied dates, and only
+// counted. Shared wins (name and stage) come with it.
 internshipsRouter.get(
   "/board",
   requireLogin,
@@ -355,47 +405,48 @@ internshipsRouter.get(
     const monday = weekStart(pacificToday());
     const people = await boardPeople();
     const byMember = await loadApplications(people.map((p) => p.memberId));
-    const scored = people.map((p) => {
+    const entries: BoardEntry[] = people.map((p) => {
       const apps = byMember.get(p.memberId) ?? [];
       return {
         memberId: p.memberId,
         name: displayName(p.name, p.email),
         pictureUrl: p.pictureUrl,
-        points: totalPoints(apps),
-        weekPoints: weekPoints(apps, monday),
+        applied: apps.length,
+        weekApplied: weekApplications(apps, monday),
       };
     });
-    const allPoints = scored.map((e) => e.points);
-    const entries: BoardEntry[] = scored
-      .map((e) => ({ ...e, rank: rankOf(allPoints, e.points) }))
-      .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
 
-    const since = new Date(Date.now() - SHOUT_DAYS * 86_400_000);
-    const shoutRows = await db
+    const since = new Date(Date.now() - WIN_DAYS * 86_400_000);
+    const winRows = await db
       .select({
+        id: internshipWins.id,
         memberId: members.id,
         name: members.name,
         email: members.email,
-        at: internshipOfferShouts.createdAt,
+        stage: internshipWins.stage,
+        at: internshipWins.createdAt,
       })
-      .from(internshipOfferShouts)
-      .innerJoin(members, eq(members.id, internshipOfferShouts.memberId))
+      .from(internshipWins)
+      .innerJoin(members, eq(members.id, internshipWins.memberId))
       .where(
         and(
-          gt(internshipOfferShouts.createdAt, since),
+          eq(internshipWins.shared, true),
+          gt(internshipWins.createdAt, since),
           isNull(members.removedAt),
           notPotentialNewMember,
         ),
       )
-      .orderBy(desc(internshipOfferShouts.createdAt))
-      .limit(10);
+      .orderBy(desc(internshipWins.createdAt))
+      .limit(30);
 
     const body: BoardResponse = {
       entries,
-      shouts: shoutRows.map((s) => ({
-        memberId: s.memberId,
-        name: displayName(s.name, s.email),
-        at: s.at.toISOString(),
+      wins: winRows.map((w) => ({
+        id: w.id,
+        memberId: w.memberId,
+        name: displayName(w.name, w.email),
+        stage: w.stage as WinStage,
+        at: w.at.toISOString(),
       })),
       myId: member.id,
     };

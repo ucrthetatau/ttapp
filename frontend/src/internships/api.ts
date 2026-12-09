@@ -1,4 +1,4 @@
-import type { MyInternships } from "@ttapp/shared";
+import type { MyInternships, WinStage } from "@ttapp/shared";
 import { readError } from "../common/readError.ts";
 
 export type Result =
@@ -24,4 +24,6 @@ export const connectSheet = (link: string) => send("PUT", "/me/sheet", { link })
 export const disconnectSheet = () => send("DELETE", "/me/sheet");
 export const refreshSheet = () => send("POST", "/me/refresh");
 export const setGoal = (goal: number) => send("PUT", "/me/goal", { goal });
-export const announceOffer = () => send("POST", "/me/announce-offer");
+/** Answer "share it with the chapter?" for a new stage. */
+export const answerWin = (stage: WinStage, share: boolean) =>
+  send("POST", "/me/wins", { stage, share });
