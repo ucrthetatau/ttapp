@@ -463,6 +463,8 @@ export const internshipTrackers = pgTable(
     ownedByApp: boolean("owned_by_app").notNull().default(false),
     // Applications a week they aim for; a week meeting it extends their streak.
     weeklyGoal: integer("weekly_goal").notNull().default(3),
+    // Whether this member's new applications show in the one-row feed on the Applications page.
+    showInFeed: boolean("show_in_feed").notNull().default(true),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
     // Why the last read failed; null when it worked. The saved rows are from the last good read.
     lastError: text("last_error"),
@@ -495,6 +497,24 @@ export const internshipApplications = pgTable(
     offerOn: date("offer_on", { mode: "string" }),
   },
   (t) => [index("internship_applications_by_member").on(t.memberId)],
+).enableRLS();
+
+// The one-row feed: each time a read finds more recent applications than were saved, one row
+// records how many and when the app noticed. Only the latest row of the day is ever shown.
+export const internshipActivity = pgTable(
+  "internship_activity",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id),
+    count: integer("count").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("internship_activity_count", sql`${t.count} > 0`),
+    index("internship_activity_by_time").on(t.createdAt),
+  ],
 ).enableRLS();
 
 // One row per week whose ring winners have been told by push. The row is inserted first, and

@@ -9,6 +9,7 @@ import {
 import type {
   BoardEntry,
   BoardResponse,
+  FeedResponse,
   InternshipStage,
   MyInternships,
   WinStage,
@@ -19,6 +20,7 @@ import { z } from "zod";
 import { requireLogin } from "../../common/auth.ts";
 import { db } from "../../common/db/client.ts";
 import {
+  internshipActivity,
   internshipApplications,
   internshipRingAnnouncements,
   internshipWins,
@@ -95,9 +97,35 @@ async function loadApplications(memberIds: string[]) {
   return byMember;
 }
 
-/** Saves a fresh read: replaces the member's rows as a whole, or not at all. */
-async function saveRead(memberId: string, read: SheetRead) {
+/**
+ * Saves a fresh read: replaces the member's rows as a whole, or not at all. With `recordActivity`,
+ * a read that finds more recent applications (today or yesterday, so backfilling old rows is not
+ * news) than were saved also leaves one feed row saying how many. Connecting a sheet passes false,
+ * so what a sheet already holds never counts as new.
+ */
+async function saveRead(
+  memberId: string,
+  read: SheetRead,
+  recordActivity = false,
+) {
+  const recentSince = addDays(pacificToday(), -1);
   await db.transaction(async (tx) => {
+    const before = recordActivity
+      ? (
+          await tx
+            .select({ appliedOn: internshipApplications.appliedOn })
+            .from(internshipApplications)
+            .where(eq(internshipApplications.memberId, memberId))
+        ).filter((row) => row.appliedOn >= recentSince).length
+      : 0;
+    const after = read.applications.filter(
+      (a) => a.applied >= recentSince,
+    ).length;
+    if (recordActivity && after > before) {
+      await tx
+        .insert(internshipActivity)
+        .values({ memberId, count: after - before });
+    }
     await tx
       .delete(internshipApplications)
       .where(eq(internshipApplications.memberId, memberId));
@@ -134,7 +162,7 @@ function sync(tracker: Tracker): Promise<void> {
         tracker.sheetGid,
         pacificToday(),
       );
-      await saveRead(tracker.memberId, read);
+      await saveRead(tracker.memberId, read, true);
     } catch (error) {
       const message =
         error instanceof GoogleError
@@ -250,6 +278,7 @@ async function buildMe(memberId: string): Promise<MyInternships> {
     sheetUrl: tracker ? sheetUrl(tracker.sheetId, tracker.sheetGid) : null,
     headers: [COMPANY_HEADER, ...Object.values(SHEET_HEADERS)],
     goal,
+    showInFeed: tracker?.showInFeed ?? true,
     lastSyncedAt: tracker?.lastSyncedAt?.toISOString() ?? null,
     syncError: tracker?.lastError ?? null,
     skipped: tracker?.skipped ?? [],
@@ -413,6 +442,9 @@ internshipsRouter.delete(
     const tracker = await getTracker(member.id);
     await db.transaction(async (tx) => {
       await tx
+        .delete(internshipActivity)
+        .where(eq(internshipActivity.memberId, member.id));
+      await tx
         .delete(internshipApplications)
         .where(eq(internshipApplications.memberId, member.id));
       await tx
@@ -447,6 +479,85 @@ internshipsRouter.put(
       return;
     }
     res.json(await buildMe(member.id));
+  },
+);
+
+const feedBody = z.object({ show: z.boolean() });
+
+// PUT /api/internships/me/feed: show or hide your new applications in the feed row.
+internshipsRouter.put(
+  "/me/feed",
+  requireLogin,
+  requirePermission("internships.manageOwn"),
+  validateBody(feedBody),
+  async (req, res) => {
+    const { member } = req.auth!;
+    const { show } = req.body as z.infer<typeof feedBody>;
+    const updated = await db
+      .update(internshipTrackers)
+      .set({ showInFeed: show })
+      .where(eq(internshipTrackers.memberId, member.id))
+      .returning({ id: internshipTrackers.id });
+    if (updated.length === 0) {
+      res.status(409).json({ error: "Connect your sheet first" });
+      return;
+    }
+    res.json(await buildMe(member.id));
+  },
+);
+
+// GET /api/internships/activity: the newest feed activity from today (Pacific), for the one-row
+// feed. Members who turned it off, left, or are Potential New Members never appear. Names only,
+// never a company or role.
+internshipsRouter.get(
+  "/activity",
+  requireLogin,
+  requirePermission("internships.view"),
+  async (req, res) => {
+    const { member } = req.auth!;
+    const today = pacificToday();
+    const since = new Date(Date.now() - 48 * 3_600_000);
+    const rows = await db
+      .select({
+        memberId: internshipActivity.memberId,
+        count: internshipActivity.count,
+        at: internshipActivity.createdAt,
+        name: members.name,
+        email: members.email,
+      })
+      .from(internshipActivity)
+      .innerJoin(
+        internshipTrackers,
+        eq(internshipTrackers.memberId, internshipActivity.memberId),
+      )
+      .innerJoin(members, eq(members.id, internshipActivity.memberId))
+      .where(
+        and(
+          gt(internshipActivity.createdAt, since),
+          eq(internshipTrackers.showInFeed, true),
+          isNull(members.removedAt),
+          notPotentialNewMember,
+        ),
+      )
+      .orderBy(desc(internshipActivity.createdAt))
+      .limit(20);
+    const latest = rows.find((row) => pacificToday(row.at) === today);
+    const body: FeedResponse = {
+      activity: latest
+        ? {
+            name:
+              latest.memberId === member.id
+                ? "You"
+                : displayName(latest.name, latest.email),
+            count: latest.count,
+            ageSeconds: Math.max(
+              0,
+              Math.round((Date.now() - latest.at.getTime()) / 1000),
+            ),
+          }
+        : null,
+    };
+    res.json(body);
   },
 );
 

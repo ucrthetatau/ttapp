@@ -16,12 +16,14 @@ import {
   createSheet,
   disconnectSheet,
   refreshSheet,
+  setFeedVisibility,
   setGoal,
 } from "../internships/api.ts";
 import type { Result } from "../internships/api.ts";
 import { WIN_TEXT, appliedText } from "../internships/format.ts";
 import { readSetup, saveSetup } from "../internships/setup.ts";
 import WeekBar from "../internships/WeekBar.tsx";
+import FeedRow from "../internships/FeedRow.tsx";
 import { ICONS } from "../internships/icons.tsx";
 import Wins from "../internships/Wins.tsx";
 import { timeAgo } from "../posts/time.ts";
@@ -437,6 +439,17 @@ function YourTracker({
             )}
             <button
               type="button"
+              aria-pressed={me.showInFeed}
+              disabled={busy !== null}
+              onClick={() =>
+                void run("feed", () => setFeedVisibility(!me.showInFeed))
+              }
+              className="btn-small"
+            >
+              {me.showInFeed ? "In the feed: on" : "In the feed: off"}
+            </button>
+            <button
+              type="button"
               onClick={() => setChanging((open) => !open)}
               className="btn-small text-bad"
             >
@@ -646,6 +659,8 @@ export default function LeaderboardPage() {
           Applications
         </h1>
       </header>
+
+      <FeedRow />
 
       <SectionTitle>Your tracker</SectionTitle>
       <div className="panel">
