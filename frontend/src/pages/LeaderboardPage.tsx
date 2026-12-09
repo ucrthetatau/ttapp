@@ -14,6 +14,7 @@ import {
 } from "../internships/api.ts";
 import type { Result } from "../internships/api.ts";
 import { pointsText, weeksText } from "../internships/format.ts";
+import Milestones from "../internships/Milestones.tsx";
 import WeekBar from "../internships/WeekBar.tsx";
 import { timeAgo } from "../posts/time.ts";
 
@@ -184,18 +185,7 @@ function YourTracker({
         </div>
       </div>
 
-      <ul className="flex flex-wrap gap-2" aria-label="Milestones">
-        {me.milestones.map((m) => (
-          <li
-            key={m.key}
-            className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${
-              m.reached ? "bg-gold-400 text-maroon-900" : "bg-ink/10 text-ink/50"
-            }`}
-          >
-            {m.label}
-          </li>
-        ))}
-      </ul>
+      <Milestones items={me.milestones} />
 
       {me.canAnnounceOffer && (
         <button
