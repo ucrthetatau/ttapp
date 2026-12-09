@@ -636,7 +636,7 @@ export default function LeaderboardPage() {
     <main className="mx-auto max-w-2xl pt-3">
       <header className="pr-14 pl-1">
         <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
-          Leaderboard
+          Applications
         </h1>
       </header>
 

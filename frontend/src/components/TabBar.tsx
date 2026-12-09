@@ -17,7 +17,7 @@ type Tab = {
 // (Links, Posts, Votes, then the dashboard; Announcements is hidden for now). A tab for a screen that doesn't exist yet would lead nowhere.
 const tabs: Tab[] = [
   { to: "/", label: "Dashboard", Icon: HomeIcon, end: true },
-  { to: "/leaderboard", label: "Leaderboard", Icon: TrophyIcon },
+  { to: "/leaderboard", label: "Applications", Icon: TrophyIcon },
   { to: "/votes", label: "Votes", Icon: VotesIcon },
   { to: "/productivity", label: "Productivity", Icon: BookIcon },
 ];
