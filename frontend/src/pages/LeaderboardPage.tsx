@@ -50,6 +50,9 @@ function Step({
   );
 }
 
+// Hidden for now: the "I already have a sheet" option under "Make my tracker".
+const SHOW_OWN_SHEET = false;
+
 // Setup. The main path is one tap: the app makes a sheet, shares it with you and connects it.
 // "I already have a sheet" keeps the three manual steps: make a copy, share it with the app,
 // paste the link. The first two are things the app cannot see happen, so the member ticks them
@@ -116,14 +119,17 @@ function SetupSteps({
             The app only reads the dates; your company and role stay in the
             sheet, which only you and the app's account can open.
           </p>
+          {/* "I already have a sheet" is hidden for now: set SHOW_OWN_SHEET to bring it back. */}
+          {SHOW_OWN_SHEET && (
           <button
-            type="button"
-            aria-expanded={manual}
-            onClick={() => setManual((open) => !open)}
-            className="min-h-11 text-[15px] font-semibold text-gold-400 underline underline-offset-2"
-          >
-            I already have a sheet
-          </button>
+              type="button"
+              aria-expanded={manual}
+              onClick={() => setManual((open) => !open)}
+              className="min-h-11 text-[15px] font-semibold text-gold-400 underline underline-offset-2"
+            >
+              I already have a sheet
+            </button>
+            )}
         </>
       )}
 

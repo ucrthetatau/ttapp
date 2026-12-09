@@ -51,6 +51,8 @@ const MIN_GAP_MS = 20_000;
 const WIN_DAYS = 7;
 
 const lastAttempt = new Map<string, number>();
+// Making a sheet has its own timer: opening the page or disconnecting must not block it.
+const lastCreate = new Map<string, number>();
 const inFlight = new Map<string, Promise<void>>();
 
 type Tracker = typeof internshipTrackers.$inferSelect;
@@ -335,11 +337,11 @@ internshipsRouter.post(
       res.status(409).json({ error: "You already have a tracker" });
       return;
     }
-    if (Date.now() - (lastAttempt.get(member.id) ?? 0) < MIN_GAP_MS) {
+    if (Date.now() - (lastCreate.get(member.id) ?? 0) < MIN_GAP_MS) {
       res.status(429).json({ error: "Wait a few seconds and try again" });
       return;
     }
-    lastAttempt.set(member.id, Date.now());
+    lastCreate.set(member.id, Date.now());
     let made: { sheetId: string; gid: number };
     try {
       made = await makeTrackerSheet(member.email, member.name);

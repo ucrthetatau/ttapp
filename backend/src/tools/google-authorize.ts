@@ -30,7 +30,13 @@ const url = client.generateAuthUrl({
 });
 
 const server = createServer(async (req, res) => {
-  const params = new URL(req.url ?? "/", redirect).searchParams;
+  const parsed = new URL(req.url ?? "/", redirect);
+  if (parsed.pathname === "/start") {
+    // A short address to open, so nothing gets lost copying a long line out of the terminal.
+    res.writeHead(302, { Location: url }).end();
+    return;
+  }
+  const params = parsed.searchParams;
   const code = params.get("code");
   if (!code) {
     res.writeHead(404).end();
@@ -58,7 +64,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log("Open this address in a browser signed in to the CHAPTER Gmail:\n");
-  console.log(url + "\n");
+  console.log("Open this short address in a PRIVATE window, and sign in as the CHAPTER Gmail:\n");
+  console.log(`http://127.0.0.1:${PORT}/start\n`);
   console.log(`Waiting for Google to send you back to ${redirect} ...`);
 });
