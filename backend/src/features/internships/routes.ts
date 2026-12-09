@@ -273,9 +273,13 @@ internshipsRouter.get(
   async (req, res) => {
     const { member } = req.auth!;
     const tracker = await getTracker(member.id);
+    // The Applications page asks for a fresh read every time it opens (?fresh=1); Home keeps the
+    // gentler rule of re-reading only when the saved copy is a couple of minutes old.
+    const always = req.query.fresh === "1";
     if (
       tracker &&
-      (tracker.lastSyncedAt === null ||
+      (always ||
+        tracker.lastSyncedAt === null ||
         Date.now() - tracker.lastSyncedAt.getTime() > FRESH_MS) &&
       Date.now() - (lastAttempt.get(member.id) ?? 0) > MIN_GAP_MS
     ) {

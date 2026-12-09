@@ -615,7 +615,7 @@ function Board({ board }: { board: BoardResponse }) {
 }
 
 export default function LeaderboardPage() {
-  const mine = useCard<MyInternships>("/api/internships/me");
+  const mine = useCard<MyInternships>("/api/internships/me?fresh=1");
   const board = useCard<BoardResponse>("/api/internships/board");
   // A change you just made shows at once; the board is re-read to match.
   const [override, setOverride] = useState<MyInternships | null>(null);
