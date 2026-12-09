@@ -51,6 +51,8 @@ function Step({
 
 // Hidden for now: the "I already have a sheet" option under "Make my tracker".
 const SHOW_OWN_SHEET = false;
+// Hidden for now: the Wins feed above the board (and, with it, nothing else changes).
+const SHOW_WINS = false;
 
 // Setup. The main path is one tap: the app makes a sheet, shares it with you and connects it.
 // "I already have a sheet" keeps the three manual steps: make a copy, share it with the app,
@@ -570,7 +572,7 @@ export default function LeaderboardPage() {
         {me && !me.connected && <SetupSteps me={me} onDone={apply} />}
       </div>
 
-      {board.state.status === "loaded" && (
+      {SHOW_WINS && board.state.status === "loaded" && (
         <Wins wins={board.state.data.wins} myId={board.state.data.myId} />
       )}
 
