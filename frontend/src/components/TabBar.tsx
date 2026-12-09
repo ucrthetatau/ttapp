@@ -4,7 +4,7 @@ import { NavLink, useLocation } from "react-router";
 import { useAuth } from "../auth/auth.ts";
 import { VOTING_ONLY } from "../features.ts";
 import { isPotentialNewMember } from "../members/access.ts";
-import { BookIcon, HomeIcon, PostsIcon, VotesIcon } from "./icons.tsx";
+import { BookIcon, HomeIcon, VotesIcon } from "./icons.tsx";
 
 type Tab = {
   to: string;
@@ -14,12 +14,11 @@ type Tab = {
 };
 
 // The tabs along the bottom, for every signed-in member. Add one here when a screen lands
-// (Links, Posts, Votes, then the dashboard). A tab for a screen that doesn't exist yet would lead nowhere.
+// (Links, Posts, Votes, then the dashboard; Announcements is hidden for now). A tab for a screen that doesn't exist yet would lead nowhere.
 const tabs: Tab[] = [
   { to: "/", label: "Dashboard", Icon: HomeIcon, end: true },
-  { to: "/posts", label: "Announcements", Icon: PostsIcon },
   { to: "/votes", label: "Votes", Icon: VotesIcon },
-  { to: "/library", label: "Library", Icon: BookIcon },
+  { to: "/productivity", label: "Productivity", Icon: BookIcon },
 ];
 
 // In voting-only mode (features.ts) just the Votes tab is shown.
@@ -27,8 +26,8 @@ const brotherTabs = VOTING_ONLY
   ? tabs.filter((tab) => tab.to === "/votes")
   : tabs;
 
-// A Potential New Member has two screens: a limited Home and the Library.
-const pnmTabs = tabs.filter(({ to }) => to === "/" || to === "/library");
+// A Potential New Member has two screens: a limited Home and Productivity.
+const pnmTabs = tabs.filter(({ to }) => to === "/" || to === "/productivity");
 
 // The same layout for the real tabs and for the copy inside the lens, so they line up exactly.
 const CELL =

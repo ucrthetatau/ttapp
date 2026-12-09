@@ -8,8 +8,7 @@ import HomePage from "./pages/HomePage.tsx";
 import { VOTING_ONLY } from "./features.ts";
 import DashboardSetupPage from "./pages/DashboardSetupPage.tsx";
 import MembersPage from "./pages/MembersPage.tsx";
-import LibraryPage from "./pages/LibraryPage.tsx";
-import PostsPage from "./pages/PostsPage.tsx";
+import ProductivityPage from "./pages/ProductivityPage.tsx";
 import SignInPage from "./pages/SignInPage.tsx";
 import VotesPage from "./pages/VotesPage.tsx";
 
@@ -76,24 +75,23 @@ export default function App() {
         ) : (
           <>
             <Route path="/" element={<HomePage />} />
-            <Route
-              path="/posts"
-              element={
-                <BrotherOnly>
-                  <PostsPage />
-                </BrotherOnly>
-              }
-            />
-            {/* Links is hidden for now: no tab, and its old address leads to Library.
+            {/* Announcements is hidden for now: no tab, and its old address (also the link in
+                old push notifications) leads Home. The page, its backend routes and its data
+                are all still there: to bring it back, add a route to <PostsPage /> and a tab. */}
+            <Route path="/posts" element={<Navigate to="/" replace />} />
+            {/* Links is hidden for now: no tab, and its old address leads to Productivity.
                 To bring it back, point this route at <LinksPage /> again and add a tab. */}
-            <Route path="/links" element={<Navigate to="/library" replace />} />
-            {/* Productivity was renamed to Library; keep the old address working for anyone
-                with it bookmarked or still installed from before the rename. */}
             <Route
-              path="/productivity"
-              element={<Navigate to="/library" replace />}
+              path="/links"
+              element={<Navigate to="/productivity" replace />}
             />
-            <Route path="/library" element={<LibraryPage />} />
+            {/* Productivity was called Library for a while; keep that address working for
+                anyone with it bookmarked or installed from before the rename. */}
+            <Route
+              path="/library"
+              element={<Navigate to="/productivity" replace />}
+            />
+            <Route path="/productivity" element={<ProductivityPage />} />
           </>
         )}
         <Route
