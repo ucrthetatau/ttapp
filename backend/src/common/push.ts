@@ -206,6 +206,39 @@ export async function pushNewFeatured(
   }
 }
 
+/** A member announced an offer: tell every active brother except them. Names no company. */
+export async function pushOfferShout(
+  shoutId: string,
+  memberId: string,
+  memberName: string | null,
+): Promise<void> {
+  try {
+    const targets = await db
+      .select(targetColumns)
+      .from(pushSubscriptions)
+      .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
+      .where(
+        and(
+          isNull(members.removedAt),
+          notPotentialNewMember, // they have no Leaderboard
+          ne(members.id, memberId),
+        ),
+      );
+    await sendToTargets(
+      targets,
+      {
+        title: "Internship offer!",
+        body: `${memberName ?? "A brother"} just got an internship offer. Congratulate them.`,
+        url: "/leaderboard",
+        tag: `offer-${shoutId}`,
+      },
+      "normal",
+    );
+  } catch (error) {
+    console.error("Push: could not send the offer notification", error);
+  }
+}
+
 /**
  * One message to one member, on every device they turned notifications on for. Returns how
  * many devices accepted it (0 when they have none or push is not set up). Used by the dues

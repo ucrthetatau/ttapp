@@ -444,3 +444,67 @@ export const featuredItems = pgTable(
     index("featured_items_by_member").on(t.createdBy, t.createdAt),
   ],
 ).enableRLS();
+
+// A member's internship tracker: the Google Sheet they keep their applications in. The sheet
+// is the source of truth; we only save the link and a derived copy of the dates (see
+// internship_applications). One per member.
+export const internshipTrackers = pgTable(
+  "internship_trackers",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id),
+    // Only the file and tab numbers are kept, never the pasted address.
+    sheetId: text("sheet_id").notNull(),
+    sheetGid: integer("sheet_gid").notNull(),
+    // Applications a week they aim for; a week meeting it extends their streak.
+    weeklyGoal: integer("weekly_goal").notNull().default(3),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    // Why the last read failed; null when it worked. The saved rows are from the last good read.
+    lastError: text("last_error"),
+    // Rows left out of the last read and why (row number and reason, never the company).
+    skipped: jsonb("skipped").$type<{ row: number; reason: string }[]>().notNull().default([]),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("internship_trackers_one_per_member").on(t.memberId),
+    check(
+      "internship_trackers_goal",
+      sql`${t.weeklyGoal} between 1 and 25`,
+    ),
+  ],
+).enableRLS();
+
+// The copy of a member's sheet we keep: one row per application with the date it reached each
+// stage. Replaced as a whole every time their sheet is read. There is deliberately no company
+// or role column: those stay in the member's own sheet.
+export const internshipApplications = pgTable(
+  "internship_applications",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id),
+    appliedOn: date("applied_on", { mode: "string" }).notNull(),
+    assessmentOn: date("assessment_on", { mode: "string" }),
+    interviewOn: date("interview_on", { mode: "string" }),
+    offerOn: date("offer_on", { mode: "string" }),
+  },
+  (t) => [index("internship_applications_by_member").on(t.memberId)],
+).enableRLS();
+
+// "Tell the chapter": a member announced an offer. Kept so the board can show it for a week and
+// so the same offer is not announced twice (offers_count is how many offers they had then).
+export const internshipOfferShouts = pgTable(
+  "internship_offer_shouts",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id),
+    offersCount: integer("offers_count").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("internship_offer_shouts_by_time").on(t.createdAt)],
+).enableRLS();

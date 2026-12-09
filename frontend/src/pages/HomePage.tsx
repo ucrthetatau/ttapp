@@ -1,6 +1,7 @@
 import { useAuth } from "../auth/auth.ts";
 import FeaturedSection from "../featured/FeaturedSection.tsx";
 import EventsCard from "../dashboard/EventsCard.tsx";
+import YourWeekCard from "../internships/YourWeekCard.tsx";
 import StandingCard from "../dashboard/StandingCard.tsx";
 import { useNow } from "../common/useNow.ts";
 import { isPotentialNewMember } from "../members/access.ts";
@@ -35,6 +36,7 @@ export default function HomePage() {
       <FeaturedSection />
       {!limited && <StandingCard />}
       <EventsCard />
+      {!limited && <YourWeekCard />}
     </main>
   );
 }

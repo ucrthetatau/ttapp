@@ -29,6 +29,9 @@ import {
   members,
   featuredItems,
   posts,
+  internshipApplications,
+  internshipOfferShouts,
+  internshipTrackers,
   pushSubscriptions,
   roles,
   rsvps,
@@ -551,6 +554,16 @@ membersRouter.post(
         .delete(pushSubscriptions)
         .where(eq(pushSubscriptions.memberId, target.id));
       await tx.delete(memberRoles).where(eq(memberRoles.memberId, target.id));
+      // Their internship tracker is personal data too: the link and the dates go with them.
+      await tx
+        .delete(internshipApplications)
+        .where(eq(internshipApplications.memberId, target.id));
+      await tx
+        .delete(internshipOfferShouts)
+        .where(eq(internshipOfferShouts.memberId, target.id));
+      await tx
+        .delete(internshipTrackers)
+        .where(eq(internshipTrackers.memberId, target.id));
       if (await hasHistory(tx, target.id)) {
         await tx
           .update(members)
