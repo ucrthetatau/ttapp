@@ -59,7 +59,7 @@ export default function YourWeekCard() {
         <div className="mt-4">
           <WeekBar done={me.weekApplications} goal={me.goal} />
           <p className="mt-2 text-[15px] text-ink/70">
-            Goal {me.goal} a week
+            Weekly goal: {me.goal} applications
             {me.streak > 0 && ` · ${weeksText(me.streak)} streak`}
           </p>
         </div>
