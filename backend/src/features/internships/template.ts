@@ -30,6 +30,20 @@ export async function deleteOwnedSheet(sheetId: string): Promise<void> {
   }
 }
 
+/** Moves a sheet the app made to the member's trash (recoverable for 30 days). Never throws. */
+export async function trashOwnedSheet(sheetId: string): Promise<void> {
+  try {
+    await googleDrive("PATCH", `/files/${encodeURIComponent(sheetId)}`, {
+      trashed: true,
+    });
+  } catch (error) {
+    console.error(
+      "Internships: could not trash a tracker sheet:",
+      error instanceof Error ? error.message : "unknown",
+    );
+  }
+}
+
 /**
  * Copies the template, shares the copy with the member (an editor, told by email) and with the
  * robot (a viewer, no email), and returns the new file's ID and first tab. If anything after

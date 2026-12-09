@@ -141,7 +141,7 @@ export const driveConfigured = () => loadDrive() !== null;
 
 /** Call the Drive API as the chapter account. Returns the JSON answer (null if none). */
 export async function googleDrive(
-  method: "POST" | "DELETE",
+  method: "POST" | "DELETE" | "PATCH",
   path: string,
   body?: unknown,
 ): Promise<unknown> {
