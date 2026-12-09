@@ -36,7 +36,7 @@ import {
 } from "../dashboard/google.ts";
 import { parseSheetLink, sheetUrl } from "../dashboard/sheets.ts";
 import { readInternshipSheet } from "./sheet.ts";
-import { makeTrackerSheet, templateId } from "./template.ts";
+import { makeTrackerSheet, templateId, trashOwnedSheet } from "./template.ts";
 import type { Application, SheetRead } from "./sheet.ts";
 import {
   addDays,
@@ -401,13 +401,16 @@ internshipsRouter.post(
   },
 );
 
-// DELETE /api/internships/me/sheet: disconnect. Your saved dates are deleted; you leave the board.
+// DELETE /api/internships/me/sheet: "Delete sheet". Your saved dates are deleted and you leave the
+// board. A sheet the app made for you is moved to the trash too (a sheet you connected yourself is
+// only disconnected: it stays in your Drive).
 internshipsRouter.delete(
   "/me/sheet",
   requireLogin,
   requirePermission("internships.manageOwn"),
   async (req, res) => {
     const { member } = req.auth!;
+    const tracker = await getTracker(member.id);
     await db.transaction(async (tx) => {
       await tx
         .delete(internshipApplications)
@@ -416,6 +419,7 @@ internshipsRouter.delete(
         .delete(internshipTrackers)
         .where(eq(internshipTrackers.memberId, member.id));
     });
+    if (tracker?.ownedByApp) await trashOwnedSheet(tracker.sheetId);
     res.json(await buildMe(member.id));
   },
 );

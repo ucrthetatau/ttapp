@@ -438,9 +438,9 @@ function YourTracker({
             <button
               type="button"
               onClick={() => setChanging((open) => !open)}
-              className="btn-small"
+              className="btn-small text-bad"
             >
-              Change sheet
+              Delete sheet
             </button>
             {me.lastSyncedAt && (
               <span className="text-[13px] text-ink/60">
@@ -450,22 +450,29 @@ function YourTracker({
           </div>
 
           {changing && (
-            <div className="space-y-4 border-t border-ink/10 pt-4">
-              <SetupSteps
-                me={me}
-                onDone={(result) => {
-                  setChanging(false);
-                  apply(result);
-                }}
-              />
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => void run("disconnect", disconnectSheet)}
-                className="min-h-11 w-full rounded-full text-[15px] font-semibold text-bad hover:bg-gold-tint disabled:opacity-60"
-              >
-                Disconnect and remove my saved dates
-              </button>
+            <div className="space-y-3 border-t border-ink/10 pt-4">
+              <p className="text-[15px] text-ink/80">
+                {me.ownedByApp
+                  ? "This moves your sheet to the trash and removes your saved numbers and your place on the board. You can restore the sheet from your Drive's trash for 30 days."
+                  : "This disconnects your sheet and removes your saved numbers and your place on the board. Your sheet stays in your Drive."}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void run("disconnect", disconnectSheet)}
+                  className="btn-small bg-bad text-maroon-900 disabled:opacity-60"
+                >
+                  {busy === "disconnect" ? "Deleting…" : "Yes, delete it"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChanging(false)}
+                  className="btn-small"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           )}
         </div>
