@@ -3,7 +3,10 @@ import { Outlet } from "react-router";
 import { useAuth } from "../auth/auth.ts";
 import { canManageDashboard } from "../dashboard/access.ts";
 import RemindersDialog from "../dashboard/setup/RemindersDialog.tsx";
-import { canManageMembers } from "../members/access.ts";
+import TrackerNotice, {
+  trackerNoticeSeen,
+} from "../internships/TrackerNotice.tsx";
+import { canManageMembers, isPotentialNewMember } from "../members/access.ts";
 import { forgetThisDevice } from "../push/push.ts";
 import PushBanner from "../push/PushBanner.tsx";
 import PushProvider from "../push/PushProvider.tsx";
@@ -59,6 +62,12 @@ export default function Layout() {
     });
   }
 
+  // Brothers see the "tracker emailed" pop-up once; Potential New Members have no tracker.
+  const showTrackerNotice =
+    auth.status === "signedIn" &&
+    !isPotentialNewMember(auth.me.roles) &&
+    !trackerNoticeSeen(auth.me.email);
+
   return (
     <PushProvider>
       {/* The bottom padding keeps the end of every screen clear of the floating tab bar (about
@@ -79,6 +88,9 @@ export default function Layout() {
         <Outlet />
       </div>
       <TabBar />
+      {showTrackerNotice && auth.status === "signedIn" && (
+        <TrackerNotice email={auth.me.email} />
+      )}
       {canRemind && (
         <RemindersDialog
           open={remindersOpen}

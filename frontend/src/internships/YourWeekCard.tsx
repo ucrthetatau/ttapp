@@ -34,7 +34,7 @@ export default function YourWeekCard() {
         <p className="mt-1 text-[15px] text-ink/70">
           Count the jobs you apply to and see how the chapter is doing.
         </p>
-        <p className="mt-3 text-[15px] font-semibold text-gold-400">
+        <p className="mt-3 text-[15px] font-semibold text-ink">
           {state.data.canCreate ? "One tap to set up" : "3 quick steps"}
         </p>
       </>
@@ -58,10 +58,11 @@ export default function YourWeekCard() {
         </div>
         <div className="mt-4">
           <WeekBar done={me.weekApplications} goal={me.goal} />
-          <p className="mt-2 text-[15px] text-ink/70">
-            Weekly goal: {me.goal} applications
-            {me.streak > 0 && ` · ${weeksText(me.streak)} streak`}
-          </p>
+          {me.streak > 0 && (
+            <p className="mt-2 text-[15px] text-ink/70">
+              {weeksText(me.streak)} in a row at your goal of {me.goal}
+            </p>
+          )}
         </div>
       </>
     );
