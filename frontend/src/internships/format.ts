@@ -10,3 +10,10 @@ export const WIN_TEXT = {
   interview: "got an interview",
   offer: "got an offer",
 } as const;
+
+/** "Jordan Lee" becomes "Jordan L."; middle names are skipped; one-word names stay as they are. */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length < 2) return parts[0] ?? "";
+  return `${parts[0]} ${parts[parts.length - 1]?.[0]?.toUpperCase() ?? ""}.`;
+}
