@@ -30,11 +30,11 @@ const startOfDay = (date: Date) =>
 const timeOf = (date: Date) =>
   date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-// "Today", "Tomorrow", then a short date ("Dec 5").
+// "Today", then a short date ("Dec 5"). Tomorrow is a date like any other; the line under it
+// says "Tomorrow".
 function dateLabel(date: Date, now: Date): string {
   const days = Math.round((startOfDay(date) - startOfDay(now)) / DAY_MS);
   if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
