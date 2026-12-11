@@ -1,5 +1,6 @@
 import type { FeedResponse } from "@ttapp/shared";
 import { useEffect, useState } from "react";
+import { shortName } from "./format.ts";
 
 // How often the page asks whether somebody else just applied, while it is on screen.
 const CHECK_MS = 15_000;
@@ -51,20 +52,21 @@ export default function FeedRow() {
 
   const age = activity.ageSeconds + (Date.now() - feed.at) / 1000;
   const within = age < FIRST_HOUR_S;
+  const who = shortName(activity.name);
   const what =
     activity.count === 1 ? "an internship" : `${activity.count} internships`;
   const text = within
-    ? `${activity.name} just applied to ${what}`
+    ? `${who} just applied to ${what}`
     : activity.count === 1
-      ? `${activity.name} applied today`
-      : `${activity.name} applied to ${activity.count} internships today`;
+      ? `${who} applied today`
+      : `${who} applied to ${activity.count} internships today`;
 
   return (
     <div
       role="status"
       className="panel mt-4 flex min-h-11 items-center justify-between gap-3 py-2"
     >
-      <span className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-ink">
+      <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
         <span
           aria-hidden="true"
           className="h-2 w-2 shrink-0 rounded-full bg-gold-400"
@@ -72,7 +74,7 @@ export default function FeedRow() {
         <span className="truncate">{text}</span>
       </span>
       {within && (
-        <span className="shrink-0 text-[13px] text-ink/60 tabular-nums">
+        <span className="shrink-0 text-xs text-ink/60 tabular-nums">
           {agoText(age)}
         </span>
       )}

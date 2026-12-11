@@ -1,9 +1,11 @@
+import type { MyInternships } from "@ttapp/shared";
 import { useEffect, useRef } from "react";
+import { useCard } from "../dashboard/useCard.ts";
 import { useDialogClose } from "../components/useDialogClose.ts";
 
-// A one-time pop-up for every brother after the tracker launched: the tracker sheet was emailed
-// to them. Shown once per person on each phone (remembered in localStorage by email), whether or
-// not they have connected a sheet yet.
+// A one-time pop-up for brothers who have a tracker sheet (made one, or had one made for them):
+// it was emailed to them. Shown once per person on each phone (remembered in localStorage by
+// email). Someone with no sheet yet sees nothing, and gets it later if one is connected.
 const KEY_PREFIX = "trackerNoticeSeen:";
 
 export function trackerNoticeSeen(email: string): boolean {
@@ -24,6 +26,12 @@ function markSeen(email: string) {
 }
 
 export default function TrackerNotice({ email }: { email: string }) {
+  const { state } = useCard<MyInternships>("/api/internships/me");
+  if (state.status !== "loaded" || !state.data.connected) return null;
+  return <NoticeDialog email={email} />;
+}
+
+function NoticeDialog({ email }: { email: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const requestClose = useDialogClose(dialog);
 
