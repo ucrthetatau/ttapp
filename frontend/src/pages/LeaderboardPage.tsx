@@ -19,7 +19,7 @@ import {
   setGoal,
 } from "../internships/api.ts";
 import type { Result } from "../internships/api.ts";
-import { WIN_TEXT } from "../internships/format.ts";
+import { WIN_TEXT, shortName } from "../internships/format.ts";
 import { readSetup, saveSetup } from "../internships/setup.ts";
 import WeekBar from "../internships/WeekBar.tsx";
 import FeedRow from "../internships/FeedRow.tsx";
@@ -432,12 +432,12 @@ function YourTracker({
 
       {details && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={busy !== null}
               onClick={() => void run("refresh", refreshSheet)}
-              className="btn-small"
+              className="btn-small px-3 text-[13px] whitespace-nowrap"
             >
               {busy === "refresh" ? "Reading…" : "Refresh"}
             </button>
@@ -446,7 +446,7 @@ function YourTracker({
                 href={me.sheetUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="btn-small"
+                className="btn-small px-3 text-[13px] whitespace-nowrap"
               >
                 Open my sheet
               </a>
@@ -454,16 +454,17 @@ function YourTracker({
             <button
               type="button"
               onClick={() => setChanging((open) => !open)}
-              className="btn-small text-bad"
+              className="btn-small px-3 text-[13px] whitespace-nowrap text-bad"
             >
               Delete sheet
             </button>
-            {me.lastSyncedAt && (
-              <span className="text-[13px] text-ink/60">
-                Updated {timeAgo(me.lastSyncedAt)}
-              </span>
-            )}
           </div>
+
+          {me.lastSyncedAt && (
+            <p className="-mt-2 text-[13px] text-ink/60">
+              Updated {timeAgo(me.lastSyncedAt)}
+            </p>
+          )}
 
           {changing && (
             <div className="space-y-3 pt-2">
@@ -566,7 +567,7 @@ function Board({ board }: { board: BoardResponse }) {
           Nobody is on the board yet. Connect your sheet to be first.
         </p>
       ) : (
-        <ol className="panel mt-4 space-y-1">
+        <ol className="panel mt-4 space-y-1 p-3">
           {sorted.map((entry) => {
             const mine = entry.memberId === board.myId;
             const expanded = open === entry.memberId;
@@ -574,15 +575,15 @@ function Board({ board }: { board: BoardResponse }) {
             return (
               <li
                 key={entry.memberId}
-                className={`-mx-2 rounded-2xl px-3 ${mine ? "bg-gold-tint" : ""}`}
+                className={`rounded-2xl px-2 ${mine ? "bg-gold-tint" : ""}`}
               >
                 <button
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => setOpen(expanded ? null : entry.memberId)}
-                  className="flex min-h-14 w-full items-center gap-3 py-1 text-left"
+                  className="flex min-h-12 w-full items-center gap-2 py-1 text-left"
                 >
-                  <span className="w-6 text-right text-[17px] font-bold text-ink/70 tabular-nums">
+                  <span className="w-5 text-right text-[15px] font-bold text-ink/70 tabular-nums">
                     {rankOf(count(entry))}
                   </span>
                   <Avatar
@@ -591,20 +592,20 @@ function Board({ board }: { board: BoardResponse }) {
                     size={40}
                     ring={entry.ring}
                   />
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <span className="truncate text-lg font-bold text-ink">
-                      {mine ? "You" : entry.name}
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <span className="truncate text-base font-bold text-ink">
+                      {mine ? "You" : shortName(entry.name)}
                     </span>
                     {entry.badges.slice(0, 2).map((badge) => (
                       <BadgeDot key={badge.key} badge={badge} />
                     ))}
                   </span>
-                  <span className="text-lg font-bold whitespace-nowrap text-ink tabular-nums">
+                  <span className="text-base font-bold whitespace-nowrap text-ink tabular-nums">
                     {count(entry)}
                   </span>
                 </button>
                 {expanded && (
-                  <div className="pb-3 pl-9 text-[15px] text-ink/80">
+                  <div className="pb-3 pl-8 text-[15px] text-ink/80">
                     {entry.badges.length === 0 ? (
                       <p>No badges yet.</p>
                     ) : (
