@@ -534,7 +534,6 @@ internshipsRouter.get(
       .where(
         and(
           gt(internshipActivity.createdAt, since),
-          eq(internshipTrackers.showInFeed, true),
           isNull(members.removedAt),
           notPotentialNewMember,
         ),

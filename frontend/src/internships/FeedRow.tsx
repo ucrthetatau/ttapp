@@ -53,9 +53,8 @@ export default function FeedRow() {
   const within = age < FIRST_HOUR_S;
   const what =
     activity.count === 1 ? "an internship" : `${activity.count} internships`;
-  const verb = activity.name === "You" ? "just applied" : "just applied";
   const text = within
-    ? `${activity.name} ${verb} to ${what}`
+    ? `${activity.name} just applied to ${what}`
     : activity.count === 1
       ? `${activity.name} applied today`
       : `${activity.name} applied to ${activity.count} internships today`;

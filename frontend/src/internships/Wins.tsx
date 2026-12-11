@@ -42,7 +42,7 @@ export default function Wins({ wins, myId }: { wins: Win[]; myId: string }) {
         <button
           type="button"
           onClick={() => setAll((open) => !open)}
-          className="mt-2 min-h-11 px-1 text-[15px] font-semibold text-gold-400 underline underline-offset-2"
+          className="mt-2 min-h-11 px-1 text-[15px] font-semibold text-ink underline underline-offset-2"
         >
           {all ? "Show fewer" : `Show ${wins.length - FIRST} more`}
         </button>

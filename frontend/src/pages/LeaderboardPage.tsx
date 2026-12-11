@@ -16,11 +16,10 @@ import {
   createSheet,
   disconnectSheet,
   refreshSheet,
-  setFeedVisibility,
   setGoal,
 } from "../internships/api.ts";
 import type { Result } from "../internships/api.ts";
-import { WIN_TEXT, appliedText } from "../internships/format.ts";
+import { WIN_TEXT } from "../internships/format.ts";
 import { readSetup, saveSetup } from "../internships/setup.ts";
 import WeekBar from "../internships/WeekBar.tsx";
 import FeedRow from "../internships/FeedRow.tsx";
@@ -134,7 +133,7 @@ function SetupSteps({
               type="button"
               aria-expanded={manual}
               onClick={() => setManual((open) => !open)}
-              className="min-h-11 text-[15px] font-semibold text-gold-400 underline underline-offset-2"
+              className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-2"
             >
               I already have a sheet
             </button>
@@ -153,7 +152,7 @@ function SetupSteps({
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => update({ ...progress, copied: true })}
-                  className="font-semibold text-gold-400 underline underline-offset-2"
+                  className="font-semibold text-ink underline underline-offset-2"
                 >
                   Make a copy
                 </a>
@@ -315,10 +314,7 @@ function YourTracker({
 
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[13px] font-semibold tracking-wide text-gold-400 uppercase">
-            Weekly goal
-          </p>
-          <p className="mt-1 text-[34px] leading-none font-bold tracking-[-0.02em] text-ink tabular-nums">
+          <p className="text-[34px] leading-none font-bold tracking-[-0.02em] text-ink tabular-nums">
             {me.weekApplications}/{me.goal}
             <span className="ml-1.5 text-[17px] font-semibold tracking-normal text-ink/70">
               applied this week
@@ -389,7 +385,7 @@ function YourTracker({
           <button
             type="button"
             onClick={() => setShowSkipped((open) => !open)}
-            className="font-semibold text-gold-400 underline underline-offset-2"
+            className="font-semibold text-ink underline underline-offset-2"
           >
             {me.skipped.length}{" "}
             {me.skipped.length === 1 ? "row was" : "rows were"} left out
@@ -415,10 +411,23 @@ function YourTracker({
         type="button"
         aria-expanded={details}
         onClick={() => setDetails((open) => !open)}
-        className="flex min-h-11 w-full items-center justify-between border-t border-ink/10 pt-3 text-[15px] font-semibold text-gold-400"
+        className="flex min-h-11 w-full items-center justify-between text-[15px] font-semibold text-ink"
       >
         Details
-        <span aria-hidden="true">{details ? "−" : "+"}</span>
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={`transition-transform duration-150 ${details ? "rotate-180" : ""}`}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
 
       {details && (
@@ -444,17 +453,6 @@ function YourTracker({
             )}
             <button
               type="button"
-              aria-pressed={me.showInFeed}
-              disabled={busy !== null}
-              onClick={() =>
-                void run("feed", () => setFeedVisibility(!me.showInFeed))
-              }
-              className="btn-small"
-            >
-              {me.showInFeed ? "In the feed: on" : "In the feed: off"}
-            </button>
-            <button
-              type="button"
               onClick={() => setChanging((open) => !open)}
               className="btn-small text-bad"
             >
@@ -468,7 +466,7 @@ function YourTracker({
           </div>
 
           {changing && (
-            <div className="space-y-3 border-t border-ink/10 pt-4">
+            <div className="space-y-3 pt-2">
               <p className="text-[15px] text-ink/80">
                 {me.ownedByApp
                   ? "This moves your sheet to the trash and removes your saved numbers and your place on the board. You can restore the sheet from your Drive's trash for 30 days."
@@ -602,7 +600,7 @@ function Board({ board }: { board: BoardResponse }) {
                     ))}
                   </span>
                   <span className="text-lg font-bold whitespace-nowrap text-ink tabular-nums">
-                    {appliedText(count(entry))}
+                    {count(entry)}
                   </span>
                 </button>
                 {expanded && (
@@ -624,7 +622,7 @@ function Board({ board }: { board: BoardResponse }) {
                     )}
                     {weeks.gold + weeks.silver + weeks.bronze > 0 && (
                       <p className="mt-2 text-ink/60">
-                        Past weeks: {weeks.gold} gold · {weeks.silver} silver ·{" "}
+                        Past weeks: {weeks.gold} gold, {weeks.silver} silver,{" "}
                         {weeks.bronze} bronze
                       </p>
                     )}
