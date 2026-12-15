@@ -7,8 +7,7 @@ import WeekBar from "./WeekBar.tsx";
 
 // Home's "Your week": how many jobs you applied to this week against your goal as one bar, and
 // a way into the Leaderboard. Opening Home is also what re-reads your sheet, so the numbers are
-// as fresh as your last visit. A brother who has not connected a sheet sees how far through the
-// setup they are instead of a row of zeros.
+// as fresh as your last visit. A brother who has not connected a sheet does not see the card.
 export default function YourWeekCard() {
   const { state } = useCard<MyInternships>("/api/internships/me");
 
@@ -26,18 +25,6 @@ export default function YourWeekCard() {
         Your week: {state.message}
       </p>
     );
-  } else if (!state.data.connected) {
-    body = (
-      <>
-        <p className="text-lg font-bold text-ink">Start your tracker</p>
-        <p className="mt-1 text-[15px] text-ink/70">
-          Count the jobs you apply to and see how the chapter is doing.
-        </p>
-        <p className="mt-3 text-[15px] font-semibold text-ink">
-          {state.data.canCreate ? "One tap to set up" : "3 quick steps"}
-        </p>
-      </>
-    );
   } else {
     const me = state.data;
     body = (
@@ -54,6 +41,9 @@ export default function YourWeekCard() {
       </>
     );
   }
+
+  // No tracker yet: nothing to show, so the card stays off Home until the sheet is connected.
+  if (state.status === "loaded" && !state.data.connected) return null;
 
   return (
     <>
