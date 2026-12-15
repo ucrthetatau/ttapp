@@ -3,10 +3,9 @@ import { Link } from "react-router";
 import SectionTitle from "../components/SectionTitle.tsx";
 import { Skeleton } from "../components/Skeleton.tsx";
 import { useCard } from "../dashboard/useCard.ts";
-import { weeksText } from "./format.ts";
 import WeekBar from "./WeekBar.tsx";
 
-// Home's "Your week": how many jobs you applied to this week against your goal, your rank, and
+// Home's "Your week": how many jobs you applied to this week against your goal as one bar, and
 // a way into the Leaderboard. Opening Home is also what re-reads your sheet, so the numbers are
 // as fresh as your last visit. A brother who has not connected a sheet sees how far through the
 // setup they are instead of a row of zeros.
@@ -43,26 +42,14 @@ export default function YourWeekCard() {
     const me = state.data;
     body = (
       <>
-        <div className="flex items-end justify-between gap-3">
-          <p className="text-[44px] leading-[0.9] font-bold tracking-[-0.03em] text-ink tabular-nums">
-            {me.weekApplications}
-            <span className="ml-1.5 text-[17px] font-semibold tracking-normal text-ink/70">
-              applied this week
-            </span>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-[17px] font-semibold text-ink">Applications</p>
+          <p className="text-[15px] text-ink/70 tabular-nums">
+            {me.weekApplications} of {me.goal} this week
           </p>
-          {me.rank !== null && (
-            <p className="text-right text-[17px] font-bold text-ink">
-              #{me.rank} of {me.members}
-            </p>
-          )}
         </div>
-        <div className="mt-4">
+        <div className="mt-3">
           <WeekBar done={me.weekApplications} goal={me.goal} />
-          {me.streak > 0 && (
-            <p className="mt-2 text-[15px] text-ink/70">
-              {weeksText(me.streak)} in a row at your goal of {me.goal}
-            </p>
-          )}
         </div>
       </>
     );
