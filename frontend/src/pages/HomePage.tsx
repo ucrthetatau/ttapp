@@ -1,7 +1,7 @@
 import { useAuth } from "../auth/auth.ts";
 import FeaturedSection from "../featured/FeaturedSection.tsx";
 import EventsCard from "../dashboard/EventsCard.tsx";
-import PostsCard from "../dashboard/PostsCard.tsx";
+import YourWeekCard from "../internships/YourWeekCard.tsx";
 import StandingCard from "../dashboard/StandingCard.tsx";
 import { useNow } from "../common/useNow.ts";
 import BusyStatus from "../gym/BusyStatus.tsx";
@@ -9,7 +9,7 @@ import { isPotentialNewMember } from "../members/access.ts";
 
 // The dashboard: what a member needs at a glance. Each card loads on its own and shows its
 // own error, so one failing (Google being down, say) never blanks the page.
-// A Potential New Member sees a limited version: just the events calendar made for them. The
+// A Potential New Member sees a limited version: just Featured (look only) and the events calendar made for them. The
 // cards left out are not rendered at all, so the page never asks the backend for anything it
 // would refuse.
 export default function HomePage() {
@@ -37,10 +37,10 @@ export default function HomePage() {
           <BusyStatus open />
         </div>
       </header>
-      {!limited && <FeaturedSection />}
+      <FeaturedSection />
       {!limited && <StandingCard />}
       <EventsCard />
-      {!limited && <PostsCard />}
+      {!limited && <YourWeekCard />}
     </main>
   );
 }

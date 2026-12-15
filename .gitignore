@@ -18,3 +18,5 @@ learning-plan-sys.md
 
 # Local Claude Code files (skills, settings): not part of the app
 .claude/
+
+*.tsbuildinfo

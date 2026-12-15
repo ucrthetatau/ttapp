@@ -26,9 +26,9 @@ function savedLibrary(): StudyLibrary {
   }
 }
 
-// /library: which group study rooms are free at Rivera and Orbach. The availability comes
+// /productivity: which group study rooms are free at Rivera and Orbach. The availability comes
 // from the library's booking site (through our backend); the booking itself happens there.
-export default function LibraryPage() {
+export default function ProductivityPage() {
   const now = useNow();
   const days = nextDays(now);
   const [library, setLibrary] = useState<StudyLibrary>(savedLibrary);
@@ -54,7 +54,7 @@ export default function LibraryPage() {
     <main className="mx-auto max-w-2xl pt-3">
       <header className="pr-14 pl-1">
         <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
-          Library
+          Productivity
         </h1>
       </header>
 

@@ -6,6 +6,7 @@ export * from "./dashboard.ts";
 export * from "./doorbell.ts";
 export * from "./gym.ts";
 export * from "./push.ts";
+export * from "./internships.ts";
 export * from "./studyRooms.ts";
 export * from "./voteKinds.ts";
 
@@ -118,12 +119,13 @@ export type FeaturedItem = {
 };
 
 /**
- * Response from GET /api/featured: in the order added (oldest first, like a queue). nextAddAt is when this member may add another
+ * Response from GET /api/featured: in the order officers set (new items join the back). nextAddAt is when this member may add another
  * item (ISO timestamp), or null when they may add now; officers and admins are always null.
  */
 export type FeaturedResponse = {
   items: FeaturedItem[];
-  nextAddAt: string | null;
+  canAdd: boolean; // brothers; a Potential New Member only looks
+  canReorder: boolean; // officers and admins
 };
 
 /**

@@ -10,9 +10,11 @@ export type Action =
   | "votes.view" // see the open vote, the headcount and past results
   | "driveLinks.view"
   | "featured.view"
-  | "featured.add" // limited to one new item a week unless featured.unlimited
+  | "featured.add"
   | "featured.manageOwn" // edit and remove your own items
   | "studyRooms.view"
+  | "internships.view" // the Leaderboard page and Home card (brothers only)
+  | "internships.manageOwn" // connect your own sheet, set your goal, announce an offer
   | "posts.create"
   | "posts.edit" // your own posts
   | "posts.delete" // your own posts
@@ -23,7 +25,7 @@ export type Action =
   | "members.setVoting" // switch a member's right to vote on or off
   | "driveLinks.manage"
   | "featured.removeAny" // take down anyone's featured item
-  | "featured.unlimited" // add without the one-a-week limit
+  | "featured.reorder" // change the order of the featured items
   | "dashboard.manage" // choose the sheets and calendars the dashboard reads
   | "votes.open"
   | "votes.close"
@@ -42,6 +44,8 @@ const memberActions: Action[] = [
   "featured.add",
   "featured.manageOwn",
   "studyRooms.view",
+  "internships.view",
+  "internships.manageOwn",
   "posts.create",
   "posts.edit",
   "posts.delete",
@@ -51,14 +55,19 @@ const memberActions: Action[] = [
 
 // A Potential New Member is not a brother: this short list is ALL they get. A new brother
 // feature goes in memberActions and never reaches them unless it is added here on purpose.
-const pnmActions: Action[] = ["events.view", "gym.use", "studyRooms.view"];
+const pnmActions: Action[] = [
+  "events.view",
+  "featured.view",
+  "gym.use",
+  "studyRooms.view",
+];
 
 const officerActions: Action[] = [
   "members.manage",
   "members.setVoting",
   "driveLinks.manage",
   "featured.removeAny",
-  "featured.unlimited",
+  "featured.reorder",
   "dashboard.manage",
   "posts.deleteAny",
 ];

@@ -11,7 +11,7 @@
 // Who is asked is decided here, in the backend, from the database. The browser only ever
 // says "send me notifications"; it never chooses what it is sent.
 import type { PushPayload } from "@ttapp/shared";
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, notInArray, sql } from "drizzle-orm";
 import webpush from "web-push";
 import { db } from "./db/client.ts";
 import { members, pushSubscriptions } from "./db/schema.ts";
@@ -170,6 +170,75 @@ export async function pushNewPost(
   }
 }
 
+/** A new Featured item: tell every active brother except the person who added it. */
+export async function pushNewFeatured(
+  itemId: string,
+  authorId: string,
+  authorName: string | null,
+  title: string,
+): Promise<void> {
+  try {
+    const targets = await db
+      .select(targetColumns)
+      .from(pushSubscriptions)
+      .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
+      .where(
+        and(
+          isNull(members.removedAt),
+          notPotentialNewMember, // they see Featured but are only told once, when it opened to them
+          ne(members.id, authorId),
+        ),
+      );
+    await sendToTargets(
+      targets,
+      {
+        title: "New in Featured",
+        body: title
+          ? snippet(title)
+          : `${authorName ?? "A member"} added a picture`,
+        url: "/",
+        tag: `featured-${itemId}`,
+      },
+      "normal",
+    );
+  } catch (error) {
+    console.error("Push: could not send the featured notification", error);
+  }
+}
+
+/** A member announced an offer: tell every active brother except them. Names no company. */
+export async function pushOfferShout(
+  shoutId: string,
+  memberId: string,
+  memberName: string | null,
+): Promise<void> {
+  try {
+    const targets = await db
+      .select(targetColumns)
+      .from(pushSubscriptions)
+      .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
+      .where(
+        and(
+          isNull(members.removedAt),
+          notPotentialNewMember, // they have no Leaderboard
+          ne(members.id, memberId),
+        ),
+      );
+    await sendToTargets(
+      targets,
+      {
+        title: "Internship offer!",
+        body: `${memberName ?? "A brother"} just got an internship offer. Congratulate them.`,
+        url: "/leaderboard",
+        tag: `offer-${shoutId}`,
+      },
+      "normal",
+    );
+  } catch (error) {
+    console.error("Push: could not send the offer notification", error);
+  }
+}
+
 /**
  * One message to one member, on every device they turned notifications on for. Returns how
  * many devices accepted it (0 when they have none or push is not set up). Used by the dues
@@ -189,4 +258,54 @@ export async function pushToMember(
     console.error("Push: could not send the reminder", error);
     return 0;
   }
+}
+
+/**
+ * One message to a whole group: every active brother, or every active Potential New Member,
+ * except the members named in `exceptIds` (the birthday person gets their own message). Used by
+ * the clock-driven notifications. Returns how many devices accepted it.
+ */
+export async function pushToAudience(
+  audience: "brothers" | "pnm",
+  exceptIds: string[],
+  payload: PushPayload,
+): Promise<number> {
+  try {
+    const targets = await db
+      .select(targetColumns)
+      .from(pushSubscriptions)
+      .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
+      .where(
+        and(
+          isNull(members.removedAt),
+          audience === "brothers"
+            ? notPotentialNewMember
+            : sql`not (${notPotentialNewMember})`,
+          exceptIds.length > 0 ? notInArray(members.id, exceptIds) : undefined,
+        ),
+      );
+    return await sendToTargets(targets, payload, "normal");
+  } catch (error) {
+    console.error("Push: could not send the group notification", error);
+    return 0;
+  }
+}
+
+/** One-time: tell every Potential New Member that Featured is now on their Home. */
+export async function pushFeaturedOpenedToPnm(): Promise<number> {
+  const targets = await db
+    .select(targetColumns)
+    .from(pushSubscriptions)
+    .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
+    .where(and(isNull(members.removedAt), sql`not (${notPotentialNewMember})`));
+  return sendToTargets(
+    targets,
+    {
+      title: "Featured is now on your Home",
+      body: "See what the chapter is featuring right now.",
+      url: "/",
+      tag: "featured-pnm-open",
+    },
+    "normal",
+  );
 }
