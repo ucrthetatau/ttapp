@@ -395,6 +395,15 @@ export const jobRuns = pgTable("job_runs", {
   lastRunAt: timestamp("last_run_at", { withTimezone: true }).notNull(),
 }).enableRLS();
 
+// Notifications sent on a clock (birthdays, the morning events summary). The backend checks every
+// 5 minutes what is due; before sending it claims a key here ("birthdays:2026-12-15"). The key
+// is the primary key, so a repeated tick, a retry or two servers can never send the same thing
+// twice. Old rows are harmless and tiny.
+export const scheduledSends = pgTable("scheduled_sends", {
+  key: text("key").primaryKey(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();
+
 // The Featured row at the top of Home: links and pictures members want everyone to see right
 // now. A "link" opens an address; an "image" is only a picture (shown fullscreen). A link may
 // carry a cover picture (fetched from the page, or uploaded). The picture bytes live here,

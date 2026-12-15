@@ -186,6 +186,25 @@ Things to know:
 - **Render's free plan gives about 750 instance-hours a month for the whole account.** One service awake all month uses about 744, so any other free Render service on the same account shares that pool.
 - **No alert if the backend goes down.** This job only pings; it does not tell anyone. A free outside monitor (UptimeRobot or similar) could add that later.
 
+### Birthday and morning-events notifications (the 5-minute tick)
+
+Birthdays go out at 12:00 AM Pacific and a "Today on the calendar" summary at 7:00 AM Pacific (no message on days with no events). Both come from `POST /api/jobs/tick` (`backend/src/features/jobs/timed.ts`), which a second Supabase Cron job calls every 5 minutes. Each tick works out what is due and sends it; the `scheduled_sends` table holds a key per send (`birthdays:2026-12-15`) so nothing goes out twice, and a missed tick is caught by the next one (birthdays any time that day, events until noon). Birthdays are the calendar events whose title says birthday or bday; the birthday person gets "Happy birthday!" instead of the group message when their name matches the title.
+
+**Set it up** (once, in the Supabase SQL editor on `ttapp-prod`; it is not a migration; replace `THE_CRON_SECRET` with the value of `CRON_SECRET` on Render, and do not paste the real value anywhere else):
+
+```sql
+select cron.schedule(
+  'tick-backend',
+  '*/5 * * * *',
+  $$ select net.http_post(
+    url := 'https://ttapp-dheg.onrender.com/api/jobs/tick',
+    headers := '{"Authorization": "Bearer THE_CRON_SECRET"}'::jsonb
+  ) $$
+);
+```
+
+The secret is then stored in the database's `cron.job` table, which only the database owner can read. Check it with the `net._http_response` query above (status 200). **Stop it:** `select cron.unschedule('tick-backend');`
+
 ## Announcements have titles
 
 Announcements are called posts in the code: the address `/posts`, the API `/api/posts` and the table `posts` were not renamed. A new announcement needs a title (required, up to 80 characters) and may have details; the RSVP toggle is optional. Posts from before titles existed have no title and stay editable, but they must keep some words; a titled post must keep its title. Push notifications for new posts show the title. This came with migration 0010 (adds `posts.title`).

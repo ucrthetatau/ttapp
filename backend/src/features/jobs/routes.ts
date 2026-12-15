@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from "express";
 import { db } from "../../common/db/client.ts";
 import { jobRuns } from "../../common/db/schema.ts";
 import { jobs } from "./jobs.ts";
+import { runTick } from "./timed.ts";
 
 export const jobsRouter = Router();
 
@@ -61,4 +62,18 @@ jobsRouter.post("/run", requireCronSecret, async (_req, res) => {
 
   const allOk = Object.values(results).every((r) => r.status === "ok");
   res.status(allOk ? 200 : 500).json({ results });
+});
+
+// POST /api/jobs/tick: what is due on the clock right now (birthdays at midnight, the day's
+// events at 7 AM, Pacific). Supabase Cron calls it every 5 minutes. Cheap when nothing is due.
+jobsRouter.post("/tick", requireCronSecret, async (_req, res) => {
+  try {
+    res.json({ result: await runTick() });
+  } catch (err) {
+    console.error(
+      "Tick failed:",
+      err instanceof Error ? err.message : "unknown error",
+    );
+    res.status(500).json({ error: "Tick failed" });
+  }
 });

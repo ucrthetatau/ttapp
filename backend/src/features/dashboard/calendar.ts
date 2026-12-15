@@ -87,6 +87,43 @@ export function readCalendar(calendarId: string, withoutBirthdays = false) {
   );
 }
 
+/** True for a birthday event (see BIRTHDAY above). */
+export const isBirthday = (title: string) => BIRTHDAY.test(title);
+
+/**
+ * Every event happening on one Pacific calendar day ("YYYY-MM-DD"), for the clock-driven
+ * notifications. All-day events count when the day falls inside them (their end is exclusive);
+ * a timed event counts when it starts that day. Not cached: it runs a couple of times a day.
+ */
+export async function readDay(
+  calendarId: string,
+  day: string,
+  dayOf: (instant: Date) => string,
+): Promise<Omit<DashboardEvent, "calendar">[]> {
+  const before = new Date(`${day}T00:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - 1);
+  const after = new Date(`${day}T00:00:00Z`);
+  after.setUTCDate(after.getUTCDate() + 2);
+  const params = new URLSearchParams({
+    timeMin: before.toISOString(),
+    timeMax: after.toISOString(),
+    singleEvents: "true",
+    orderBy: "startTime",
+    maxResults: "100",
+    fields: "items(summary,location,start,end)",
+  });
+  const body = (await googleGet(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${params}`,
+  )) as { items?: GoogleEvent[] };
+  return (body.items ?? [])
+    .flatMap((item) => toEvent(item) ?? [])
+    .filter((event) =>
+      event.allDay
+        ? event.start <= day && day < event.end
+        : dayOf(new Date(event.start)) === day,
+    );
+}
+
 /** Fresh read for the save check. Throws GoogleError if the calendar can't be opened. */
 export function checkCalendar(calendarId: string) {
   return read(calendarId, 1);

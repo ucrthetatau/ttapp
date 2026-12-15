@@ -11,7 +11,7 @@
 // Who is asked is decided here, in the backend, from the database. The browser only ever
 // says "send me notifications"; it never chooses what it is sent.
 import type { PushPayload } from "@ttapp/shared";
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, notInArray, sql } from "drizzle-orm";
 import webpush from "web-push";
 import { db } from "./db/client.ts";
 import { members, pushSubscriptions } from "./db/schema.ts";
@@ -256,6 +256,37 @@ export async function pushToMember(
     return await sendToTargets(targets, payload, "normal");
   } catch (error) {
     console.error("Push: could not send the reminder", error);
+    return 0;
+  }
+}
+
+/**
+ * One message to a whole group: every active brother, or every active Potential New Member,
+ * except the members named in `exceptIds` (the birthday person gets their own message). Used by
+ * the clock-driven notifications. Returns how many devices accepted it.
+ */
+export async function pushToAudience(
+  audience: "brothers" | "pnm",
+  exceptIds: string[],
+  payload: PushPayload,
+): Promise<number> {
+  try {
+    const targets = await db
+      .select(targetColumns)
+      .from(pushSubscriptions)
+      .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
+      .where(
+        and(
+          isNull(members.removedAt),
+          audience === "brothers"
+            ? notPotentialNewMember
+            : sql`not (${notPotentialNewMember})`,
+          exceptIds.length > 0 ? notInArray(members.id, exceptIds) : undefined,
+        ),
+      );
+    return await sendToTargets(targets, payload, "normal");
+  } catch (error) {
+    console.error("Push: could not send the group notification", error);
     return 0;
   }
 }
