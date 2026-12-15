@@ -88,11 +88,15 @@ function build(feed: FeedLocation[]): GymBusyStatusResponse {
 
   let totalCount = 0;
   let totalCapacity = 0;
+  let tracked = 0;
+  let closedRooms = 0; // rooms the feed itself marks closed
   let mostRecentUpdate = 0; // epoch ms of the freshest tracked room, for the holiday check below
   const groups = GROUPS.map((group) => {
     const rooms: GymBusyRoom[] = group.rooms.flatMap((name) => {
       const loc = bySouthName.get(name);
       if (!loc) return []; // the vendor renamed or removed this room
+      tracked += 1;
+      if (loc.IsClosed) closedRooms += 1;
       totalCount += loc.LastCount;
       totalCapacity += loc.TotalCapacity;
       // No timezone in the feed's own timestamp; treated as the server's local time, which
@@ -114,6 +118,9 @@ function build(feed: FeedLocation[]): GymBusyStatusResponse {
     return { name: group.name, rooms };
   });
 
+  // The feed itself says every tracked room is closed (a holiday the weekly hours don't know).
+  if (tracked > 0 && closedRooms === tracked) return closedResponse();
+
   // Every tracked room's count has gone untouched for a day or more: most likely a holiday
   // or break closure the regular weekly schedule (srcHours.ts) doesn't know about.
   if (
@@ -133,17 +140,12 @@ function build(feed: FeedLocation[]): GymBusyStatusResponse {
   };
 }
 
-// While closed, by the SRC's regular weekly hours: zeroed out rather than fetched, so a
+// While closed, by the SRC's regular weekly hours: answered as closed rather than fetched, so a
 // stale pre-close reading or an empty-but-"open" looking feed never gets shown as "quiet"
-// when the building is actually shut. Holiday closures aren't accounted for (see srcHours.ts).
+// when the building is actually shut. One-off holiday closures are caught only by the feed's own IsClosed flag (see build) or the
+// 24-hour stale check, not by this schedule.
 function closedResponse(): GymBusyStatusResponse {
-  return {
-    status: "ready",
-    headlinePercent: 0,
-    groups: GROUPS.map((group) => ({ name: group.name, rooms: [] })),
-    updatedAt: new Date().toISOString(),
-    stale: false,
-  };
+  return { status: "closed" };
 }
 
 let copy: { at: number; data: GymBusyStatusResponse } | null = null;
@@ -151,7 +153,7 @@ let underWay: Promise<GymBusyStatusResponse> | null = null;
 
 /** The busy status, shared by every member and reused for a minute. Falls back to the last
  *  good copy (up to an hour old, marked stale) if the feed can't be read; with no earlier
- *  copy, answers `{ status: "unavailable" }` instead of throwing. Zeroed out, with no feed
+ *  copy, answers `{ status: "unavailable" }` instead of throwing. Answers `closed`, with no feed
  *  call at all, while the SRC is closed. */
 export async function getBusyStatus(): Promise<GymBusyStatusResponse> {
   if (!isSrcOpenNow()) return closedResponse();

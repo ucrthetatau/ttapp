@@ -19,4 +19,6 @@ export type GymBusyStatusResponse =
       updatedAt: string;
       stale: boolean;
     }
+  // The SRC is shut (regular hours, a holiday the feed marks closed, or nothing updated in a day).
+  | { status: "closed" }
   | { status: "unavailable" };
