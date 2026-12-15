@@ -114,7 +114,7 @@ export default function TabBar() {
           >
             <div
               ref={bubble}
-              className="relative h-full w-full overflow-hidden rounded-full bg-ink/14 shadow-[inset_0_1px_0_rgba(251,232,198,0.28),0_4px_14px_rgba(0,0,0,0.25)]"
+              className="relative h-full w-full overflow-hidden rounded-full bg-gold-400 shadow-[0_4px_14px_rgba(0,0,0,0.25)]"
             >
               {/* A copy of every tab in gold, as wide as the whole bar, shifted back so the
                   copy of the tab under the lens is the one in view. */}
@@ -126,7 +126,7 @@ export default function TabBar() {
                 }}
               >
                 {visibleTabs.map(({ to, label, Icon }) => (
-                  <div key={to} className={`${CELL} flex-1 text-gold-400`}>
+                  <div key={to} className={`${CELL} flex-1 text-maroon-900`}>
                     <Icon />
                     {label}
                   </div>

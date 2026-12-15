@@ -10,15 +10,15 @@ import { canManageMembers, isPotentialNewMember } from "../members/access.ts";
 import { forgetThisDevice } from "../push/push.ts";
 import PushBanner from "../push/PushBanner.tsx";
 import PushProvider from "../push/PushProvider.tsx";
-import { BellIcon, LinkIcon, MenuIcon, UsersIcon } from "./icons.tsx";
+import Avatar from "./Avatar.tsx";
+import { BellIcon, LinkIcon, UsersIcon } from "./icons.tsx";
 import SideMenu from "./SideMenu.tsx";
 import type { MenuItem } from "./SideMenu.tsx";
 import TabBar from "./TabBar.tsx";
 
-// The frame around every screen that needs a signed-in member: the current screen, a small
-// floating menu button in the top-right corner, the tab bar along the bottom, and the side
-// menu (which slides in from the right and also holds Sign out). There is no top bar: each
-// page's title sits level with the menu button instead, so the screen starts higher up.
+// The frame around every screen that needs a signed-in member: a top bar (the chapter mark and
+// the member's avatar, which opens the menu), the current screen, the tab bar along the bottom,
+// and the side menu (which slides in from the right and also holds Sign out).
 export default function Layout() {
   const auth = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -73,17 +73,27 @@ export default function Layout() {
       {/* The bottom padding keeps the end of every screen clear of the floating tab bar (about
           68px tall, floating 12px above the bottom edge). */}
       <div className="pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
-        <button
-          type="button"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-          // Fixed, so the menu is always one tap away. 44px is a comfortable thumb target;
-          // right-4 lines it up with the page's own 16px side margin. z-20 keeps it under the
-          // menu panel (z-30 and z-40) and the pop-ups.
-          className="glass fixed top-3 right-4 z-20 flex h-11 w-11 items-center justify-center rounded-full text-gold-400 transition-transform duration-150 active:scale-[0.97]"
-        >
-          <MenuIcon />
-        </button>
+        {/* The top bar: the chapter mark on the left, and on the right the member's avatar, which
+            opens the side menu. It scrolls away with the page, so the screen below gets the
+            whole height; the menu is still one tap away at the top of any screen. */}
+        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 pt-3">
+          <img src="/logo.png" alt="Chapter logo" className="h-[26px] w-auto" />
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+            className="rounded-full ring-1 ring-hairline transition-transform duration-150 active:scale-[0.97]"
+          >
+            <Avatar
+              name={
+                auth.status === "signedIn"
+                  ? (auth.me.name ?? auth.me.email)
+                  : "?"
+              }
+              size={36}
+            />
+          </button>
+        </div>
         <PushBanner />
         <Outlet />
       </div>

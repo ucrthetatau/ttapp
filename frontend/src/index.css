@@ -11,12 +11,17 @@
      gold-tint keeps its old name (it is used in many files) but is now the raised step above a
      card, used for hover, pressed states and icon circles. ink is the main text color (cream),
      line is the thin gold border. */
-  --color-page: #2a090d;
-  --color-surface: #4f0e16;
+  --color-page: #1a0508;
+  --color-surface: #2a0a10;
   --color-bar: #1e0609;
   --color-gold-400: #e9b04a;
   --color-gold-300: #f6d48f;
-  --color-gold-tint: #6e0b1d;
+  --color-gold-tint: #5c0a14;
+  /* The thin gold edge on cards, sheets and the glass bars: the gold at about a fifth of its
+     strength, so a card reads as outlined without a bright border. */
+  --color-hairline: rgba(233, 176, 74, 0.22);
+  /* Quiet labels and secondary text on the dark cards. */
+  --color-muted: #a8906c;
   --color-line: #b9822d;
   --color-ink: #fbe8c6;
   --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.35);
@@ -105,13 +110,13 @@ html {
      shadow (the step in color is the only depth cue). Used on every screen now; the older
      .card (gold border and shadow) is kept only for any screen not yet moved over. */
   .panel {
-    @apply relative rounded-3xl bg-surface p-5;
+    @apply relative rounded-3xl border border-hairline bg-surface p-5;
   }
   /* The frosted-glass material shared by the floating tab bar and the menu button: translucent
      dark maroon with a blur (a nearly solid fallback where the browser has no backdrop blur), a
      faint light edge and a soft shadow. The page scrolls under it. */
   .glass {
-    @apply bg-bar/95 shadow-[inset_0_1px_0_rgba(251,232,198,0.12),0_10px_30px_rgba(0,0,0,0.45)] ring-1 ring-ink/10 supports-[backdrop-filter]:bg-bar/55 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150;
+    @apply bg-bar/95 shadow-[inset_0_1px_0_rgba(251,232,198,0.12),0_10px_30px_rgba(0,0,0,0.45)] ring-1 ring-hairline supports-[backdrop-filter]:bg-bar/55 supports-[backdrop-filter]:backdrop-blur-xl supports-[backdrop-filter]:backdrop-saturate-150;
   }
   .btn-main {
     @apply rounded-full bg-gold-400 px-5 py-3.5 font-semibold text-maroon-900 transition-colors hover:bg-gold-300 active:bg-gold-300 disabled:opacity-50;
