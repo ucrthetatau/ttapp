@@ -21,6 +21,8 @@ export type Role = "member" | "officer" | "president" | "admin" | "pnm";
 export type MeResponse = {
   name: string | null; // filled in from Google at first sign-in, if Google sent one
   email: string;
+  /** Their Google photo link, or null (then their initials show). */
+  picture: string | null;
   roles: Role[];
   /**
    * Which version of the "turn on notifications" pop-up is current. A phone that has only seen

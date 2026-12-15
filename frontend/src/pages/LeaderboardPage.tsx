@@ -302,7 +302,7 @@ function YourTracker({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {me.pendingWins.map((stage) => (
         <WinPrompt
           key={stage}
@@ -411,9 +411,14 @@ function YourTracker({
         type="button"
         aria-expanded={details}
         onClick={() => setDetails((open) => !open)}
-        className="flex min-h-11 w-full items-center justify-between text-[15px] font-semibold text-ink"
+        className="flex min-h-9 w-full items-center gap-2 text-[15px] font-semibold text-ink"
       >
         Details
+        {me.lastSyncedAt && (
+          <span className="ml-auto text-[13px] font-normal text-ink/60">
+            Updated {timeAgo(me.lastSyncedAt)}
+          </span>
+        )}
         <svg
           viewBox="0 0 24 24"
           width="20"
@@ -424,14 +429,14 @@ function YourTracker({
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className={`transition-transform duration-150 ${details ? "rotate-180" : ""}`}
+          className={`shrink-0 transition-transform duration-150 ${details ? "rotate-180" : ""}`}
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
 
       {details && (
-        <div className="space-y-5">
+        <div className="space-y-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -460,18 +465,12 @@ function YourTracker({
             </button>
           </div>
 
-          {me.lastSyncedAt && (
-            <p className="-mt-2 text-[13px] text-ink/60">
-              Updated {timeAgo(me.lastSyncedAt)}
-            </p>
-          )}
-
           {changing && (
-            <div className="space-y-3 pt-2">
-              <p className="text-[15px] text-ink/80">
+            <div className="space-y-2">
+              <p className="text-[13px] text-ink/80">
                 {me.ownedByApp
-                  ? "This moves your sheet to the trash and removes your saved numbers and your place on the board. You can restore the sheet from your Drive's trash for 30 days."
-                  : "This disconnects your sheet and removes your saved numbers and your place on the board. Your sheet stays in your Drive."}
+                  ? "Moves your sheet to the trash and removes your numbers and board spot. Restorable from Drive's trash for 30 days."
+                  : "Disconnects your sheet and removes your numbers and board spot. The sheet stays in your Drive."}
               </p>
               <div className="flex gap-2">
                 <button
@@ -541,11 +540,7 @@ function Board({ board }: { board: BoardResponse }) {
 
   return (
     <>
-      <div
-        role="tablist"
-        aria-label="Board"
-        className="flex rounded-full bg-bar p-1"
-      >
+      <div role="tablist" aria-label="Board" className="flex rounded-full p-1">
         {(["week", "all"] as const).map((value) => (
           <button
             key={value}
@@ -567,16 +562,13 @@ function Board({ board }: { board: BoardResponse }) {
           Nobody is on the board yet. Connect your sheet to be first.
         </p>
       ) : (
-        <ol className="panel mt-4 space-y-1 p-3">
+        <ol className="panel mt-4 space-y-1 border-transparent p-2">
           {sorted.map((entry) => {
             const mine = entry.memberId === board.myId;
             const expanded = open === entry.memberId;
             const weeks = entry.ringWeeks;
             return (
-              <li
-                key={entry.memberId}
-                className={`rounded-2xl px-2 ${mine ? "bg-gold-tint" : ""}`}
-              >
+              <li key={entry.memberId} className="rounded-2xl px-2">
                 <button
                   type="button"
                   aria-expanded={expanded}
@@ -593,7 +585,9 @@ function Board({ board }: { board: BoardResponse }) {
                     ring={entry.ring}
                   />
                   <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                    <span className="truncate text-base font-bold text-ink">
+                    <span
+                      className={`truncate text-base font-bold ${mine ? "text-gold-400" : "text-ink"}`}
+                    >
                       {mine ? "You" : shortName(entry.name)}
                     </span>
                     {entry.badges.slice(0, 2).map((badge) => (

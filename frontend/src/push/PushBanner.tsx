@@ -79,9 +79,9 @@ export default function PushBanner() {
         requestClose();
       }}
       aria-labelledby="push-banner-title"
-      className="fade-modal m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-0 p-0 backdrop:bg-maroon-900/50"
+      className="fade-modal mx-auto mt-auto mb-0 w-full max-w-md rounded-t-3xl border-0 bg-transparent p-0 backdrop:bg-black/60"
     >
-      <div className="rounded-3xl border border-ink/10 bg-surface p-6 text-center">
+      <div className="rounded-t-3xl border border-b-0 border-hairline bg-surface px-6 pt-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center">
         <h2
           id="push-banner-title"
           className="text-2xl font-bold tracking-[-0.01em] text-ink"

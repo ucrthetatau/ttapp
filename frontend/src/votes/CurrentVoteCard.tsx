@@ -55,7 +55,7 @@ export default function CurrentVoteCard({
     else setError(result.message);
   }
 
-  // Big pills side by side like a ballot: Yes in gold, No in the raised maroon. Once you have
+  // Big pills side by side like a ballot: Yes in gold, No as a cream outline. Once you have
   // answered, your answer gets a check mark and a ring, and the other one fades back. You can
   // still change it. Full-width surfaces show a press with a color change, not a scale.
   const button = (
@@ -69,10 +69,10 @@ export default function CurrentVoteCard({
       onClick={() => void answer(value)}
       disabled={busy}
       aria-pressed={picked}
-      className={`flex w-full items-center justify-center gap-2 rounded-full py-4 text-2xl font-bold transition duration-150 disabled:opacity-60 ${
+      className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-xl font-bold transition duration-150 disabled:opacity-60 ${
         value
           ? "bg-gold-400 text-maroon-900 hover:bg-gold-300 active:bg-gold-300"
-          : "bg-gold-tint text-ink hover:brightness-110 active:brightness-125"
+          : "border-2 border-ink/40 bg-transparent text-ink hover:bg-gold-tint active:bg-gold-tint"
       } ${picked ? "ring-2 ring-ink" : ""} ${other ? "opacity-60" : ""}`}
     >
       {sending === value && <Spinner />}
@@ -101,34 +101,43 @@ export default function CurrentVoteCard({
       <p className="pr-10 text-[15px] font-semibold text-gold-400">
         {VOTE_KIND_INFO[vote.kind].label}
       </p>
-      <h2 className="mt-1 pr-8 text-[27px] leading-tight font-bold tracking-[-0.01em] text-ink">
+      <h2 className="mt-1 pr-8 text-[24px] leading-tight font-bold tracking-[-0.01em] text-ink">
         {vote.title}
       </h2>
 
-      {/* The numbers, as on Home: how many have answered, big, and what the vote needs on the
-          right. Then one dot per counted voter. */}
-      <div className="mt-5 flex items-end justify-between gap-3">
+      {vote.canAnswer ? (
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          {button("Yes", true, vote.myAnswer === "yes", vote.myAnswer === "no")}
+          {button("No", false, vote.myAnswer === "no", vote.myAnswer === "yes")}
+        </div>
+      ) : (
+        <p className="mt-5 rounded-2xl bg-gold-tint px-4 py-3 text-sm text-ink/80">
+          {isRegent
+            ? "The Regent counts the votes and does not vote."
+            : "You can't answer this vote. Ask an officer if that looks wrong."}
+        </p>
+      )}
+      {/* How many have answered and what the vote needs, as one quiet row under the buttons,
+          then one segment per 10% of those counted. */}
+      <div className="mt-6 flex items-baseline justify-between gap-3">
         <p
-          className={`rounded-lg text-[52px] leading-[0.9] font-bold tracking-[-0.03em] text-ink tabular-nums ${
+          className={`rounded-lg text-[15px] font-semibold text-ink tabular-nums ${
             answeredChanged ? "flash" : ""
           }`}
         >
-          {vote.answered}
-          <span className="ml-2 text-lg font-medium tracking-normal text-ink/70">
-            of {counted} answered
-          </span>
+          {vote.answered} of {counted} answered
         </p>
         <div className="text-right">
-          <p className="text-[17px] leading-6 font-bold text-ink">
+          <p className="text-[15px] font-bold text-ink">
             {passable ? `Needs ${vote.yesNeeded} yes` : "Can’t pass"}
           </p>
-          <p className="text-[15px] leading-5 font-medium text-ink/70">
+          <p className="text-[13px] leading-5 font-medium text-ink/70">
             {passable
               ? `of ${counted} ${basis}`
               : `needs ${vote.yesNeeded}, only ${counted} ${basis}`}
           </p>
           {passable && vote.abstainCount > 0 && (
-            <p className="text-[15px] leading-5 font-medium text-ink/70">
+            <p className="text-[13px] leading-5 font-medium text-ink/70">
               {vote.abstainCount} abstaining
             </p>
           )}
@@ -141,7 +150,7 @@ export default function CurrentVoteCard({
           aria-valuemin={0}
           aria-valuemax={counted}
           aria-valuenow={vote.answered}
-          className="mt-4.5"
+          className="mt-3"
         >
           <MeterBar shown={shown} />
         </div>
@@ -159,18 +168,6 @@ export default function CurrentVoteCard({
         </p>
       )}
 
-      {vote.canAnswer ? (
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          {button("Yes", true, vote.myAnswer === "yes", vote.myAnswer === "no")}
-          {button("No", false, vote.myAnswer === "no", vote.myAnswer === "yes")}
-        </div>
-      ) : (
-        <p className="mt-6 rounded-2xl bg-gold-tint px-4 py-3 text-sm text-ink/80">
-          {isRegent
-            ? "The Regent counts the votes and does not vote."
-            : "You can't answer this vote. Ask an officer if that looks wrong."}
-        </p>
-      )}
       {controls}
       {vote.canAnswer && vote.myAnswer !== "none" && (
         <p className="mt-4 text-center text-[14px] text-ink/70">

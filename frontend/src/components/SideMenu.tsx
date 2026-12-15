@@ -55,6 +55,7 @@ export default function SideMenu({
   items,
   name,
   email,
+  picture,
   onSignOut,
   signingOut,
   signOutFailed,
@@ -64,6 +65,7 @@ export default function SideMenu({
   items: MenuItem[];
   name: string | null;
   email: string;
+  picture: string | null;
   onSignOut: () => void;
   signingOut: boolean;
   signOutFailed: boolean;
@@ -102,7 +104,7 @@ export default function SideMenu({
         <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-2">
           {/* Who is signed in: the same round avatar as the top bar, the name and the email. */}
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar name={name ?? email} size={48} />
+            <Avatar name={name ?? email} picture={picture} size={48} />
             <div className="min-w-0">
               <p className="truncate text-lg leading-tight font-bold text-ink">
                 {name ?? email}

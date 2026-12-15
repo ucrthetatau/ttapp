@@ -60,7 +60,7 @@ export default function PostMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-10 mt-1 min-w-32 overflow-hidden rounded-xl border border-ink/10 bg-surface py-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+          className="absolute right-0 top-full z-10 mt-1 min-w-32 overflow-hidden rounded-xl border border-hairline bg-surface py-1 shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
         >
           {actions.map((action) => (
             <button

@@ -45,7 +45,7 @@ export default function Layout() {
   // gets the menu, because the notifications switch and Sign out live at the bottom of it.
   const menuItems: MenuItem[] = [];
   if (auth.status === "signedIn" && canManageMembers(auth.me.roles)) {
-    menuItems.push({ to: "/admin/members", label: "Admin", Icon: UsersIcon });
+    menuItems.push({ to: "/admin/members", label: "Members", Icon: UsersIcon });
     menuItems.push({
       to: "/admin/dashboard",
       label: "Dashboard setup",
@@ -90,6 +90,7 @@ export default function Layout() {
                   ? (auth.me.name ?? auth.me.email)
                   : "?"
               }
+              picture={auth.status === "signedIn" ? auth.me.picture : null}
               size={36}
             />
           </button>
@@ -113,6 +114,7 @@ export default function Layout() {
         items={menuItems}
         name={auth.status === "signedIn" ? auth.me.name : null}
         email={auth.status === "signedIn" ? auth.me.email : ""}
+        picture={auth.status === "signedIn" ? auth.me.picture : null}
         onSignOut={() => void handleSignOut()}
         signingOut={signingOut}
         signOutFailed={failed}
