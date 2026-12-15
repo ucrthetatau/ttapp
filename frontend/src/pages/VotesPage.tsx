@@ -63,8 +63,8 @@ function SessionGroup({
   );
 }
 
-// One finished vote as a list row: how it ended (a round mark, and the words on the right, so it
-// never depends on color alone), what it was and when it closed, and turnout. Never the yes/no
+// One finished vote as a list row: what it was and when it closed, and turnout, with how it ended
+// in words on the right (green for Passed, coral for Did not pass). Never the yes/no
 // split or who voted what (that is the Regent's private view, opened with the Details button).
 // The info button explains the rule without the yes count. The buttons only show for people the
 // backend would let use them; the backend refuses everyone else regardless.
@@ -83,34 +83,9 @@ function PastVoteRow({
     minute: "2-digit",
   });
   return (
-    <li className="flex items-start gap-3.5 py-4">
-      <span
-        className={`mt-px flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-          passed
-            ? "bg-ok-bright text-maroon-900"
-            : "bg-bad-bright text-maroon-900"
-        }`}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          {passed ? (
-            <path d="M5 12.5 10 17.5 19 7" />
-          ) : (
-            <path d="M6 6l12 12M18 6 6 18" />
-          )}
-        </svg>
-      </span>
+    <li className="flex items-start gap-3 px-1 py-3.5">
       <div className="min-w-0 flex-1">
-        <p className="text-[18px] leading-snug font-bold text-ink">
+        <p className="text-[17px] leading-snug font-bold text-ink">
           {vote.title}
         </p>
         <p className="mt-0.5 text-[15px] text-ink/70">
