@@ -77,11 +77,11 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
           if (event.target === dialog.current) requestClose();
         }}
         aria-label="New announcement"
-        className="fade-modal m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-0 bg-transparent p-0 backdrop:bg-maroon-900/50"
+        className="fade-modal mx-auto mt-auto mb-0 max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-3xl border-0 bg-transparent p-0 backdrop:bg-black/60"
       >
         <form
           onSubmit={handleSubmit}
-          className="relative rounded-3xl border border-hairline bg-surface px-5 pt-6 pb-5"
+          className="relative rounded-t-3xl border border-b-0 border-hairline bg-surface px-5 pt-7 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
         >
           <button
             type="button"
