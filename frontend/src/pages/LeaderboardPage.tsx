@@ -544,7 +544,7 @@ function Board({ board }: { board: BoardResponse }) {
       <div
         role="tablist"
         aria-label="Board"
-        className="flex rounded-full bg-bar p-1"
+        className="flex rounded-full border border-hairline p-1"
       >
         {(["week", "all"] as const).map((value) => (
           <button
@@ -567,7 +567,7 @@ function Board({ board }: { board: BoardResponse }) {
           Nobody is on the board yet. Connect your sheet to be first.
         </p>
       ) : (
-        <ol className="panel mt-4 space-y-1 p-3">
+        <ol className="panel mt-4 space-y-1 p-2">
           {sorted.map((entry) => {
             const mine = entry.memberId === board.myId;
             const expanded = open === entry.memberId;
@@ -575,7 +575,7 @@ function Board({ board }: { board: BoardResponse }) {
             return (
               <li
                 key={entry.memberId}
-                className={`rounded-2xl px-2 ${mine ? "bg-gold-tint" : ""}`}
+                className={`rounded-2xl px-2 ${mine ? "ring-1 ring-gold-400/40 ring-inset" : ""}`}
               >
                 <button
                   type="button"
