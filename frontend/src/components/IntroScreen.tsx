@@ -32,7 +32,7 @@ export default function IntroScreen() {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-50 grid place-items-center bg-maroon-700 transition-opacity duration-300 ${
+      className={`fixed inset-0 z-50 grid place-items-center bg-page transition-opacity duration-300 ${
         leaving ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >

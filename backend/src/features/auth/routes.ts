@@ -132,6 +132,7 @@ authRouter.get("/me", requireLogin, async (req, res) => {
   const body: MeResponse = {
     name: auth.member.name,
     email: auth.member.email,
+    picture: auth.member.pictureUrl,
     roles: auth.roles,
     notificationPromptVersion: await readPromptVersion(),
   };

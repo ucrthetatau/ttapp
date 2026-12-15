@@ -81,7 +81,7 @@ export default function ComposePost({ onPosted }: { onPosted: () => void }) {
       >
         <form
           onSubmit={handleSubmit}
-          className="relative rounded-3xl border border-ink/10 bg-surface px-5 pt-6 pb-5"
+          className="relative rounded-3xl border border-hairline bg-surface px-5 pt-6 pb-5"
         >
           <button
             type="button"

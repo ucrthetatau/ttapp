@@ -126,13 +126,13 @@ export default function OpenVoteDialog({
         if (event.target === dialog.current) requestClose();
       }}
       aria-labelledby="open-vote-title"
-      className="fade-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border-0 bg-transparent p-0 backdrop:bg-maroon-900/50"
+      className="fade-modal mx-auto mt-auto mb-0 max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-3xl border-0 bg-transparent p-0 backdrop:bg-black/60"
     >
       <form
         ref={card}
         tabIndex={-1}
         onSubmit={submit}
-        className="relative space-y-6 rounded-3xl border border-ink/10 bg-surface px-5 pt-6 pb-5 outline-none"
+        className="relative space-y-6 rounded-t-3xl border border-b-0 border-hairline bg-surface px-5 pt-7 pb-[calc(1.25rem+env(safe-area-inset-bottom))] outline-none"
       >
         <button
           type="button"

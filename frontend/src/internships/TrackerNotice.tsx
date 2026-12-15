@@ -54,7 +54,7 @@ function NoticeDialog({ email }: { email: string }) {
       aria-labelledby="tracker-notice-title"
       className="fade-modal m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-0 bg-transparent p-0 backdrop:bg-maroon-900/50"
     >
-      <div className="space-y-4 rounded-3xl border border-ink/10 bg-surface px-5 pt-6 pb-5">
+      <div className="space-y-4 rounded-3xl border border-hairline bg-surface px-5 pt-6 pb-5">
         <h2
           id="tracker-notice-title"
           className="text-2xl font-bold tracking-[-0.01em] text-ink"
