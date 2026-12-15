@@ -50,14 +50,19 @@ export default function DetailsDialog({
         if (event.target === dialog.current) requestClose();
       }}
       aria-label={title}
-      className="fade-modal m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-0 bg-transparent p-0 backdrop:bg-maroon-900/50"
+      className="fade-modal mx-auto mt-auto mb-0 w-full max-w-md rounded-t-3xl border-0 bg-transparent p-0 backdrop:bg-black/60"
     >
       {open && (
         <div
           ref={card}
           tabIndex={-1}
-          className="relative rounded-3xl border border-ink/10 bg-surface px-6 pt-5 pb-6 outline-none"
+          className="relative rounded-t-3xl border border-b-0 border-hairline bg-surface px-6 pt-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none"
         >
+          {/* The grab handle of a bottom sheet: it only says "this slides away". */}
+          <span
+            aria-hidden="true"
+            className="absolute top-2.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-ink/20"
+          />
           {/* No visible title: the number and its label right below already say what this is.
               The dialog's aria-label still names it for screen readers. The close button sits
               in the corner, so the content starts at the top instead of under its own row. */}

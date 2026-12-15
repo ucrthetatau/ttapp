@@ -245,7 +245,7 @@ function Carousel({
 
 type Dialog = { item: FeaturedItem | null } | "reorder" | null;
 
-// "Featured": the first thing on Home. A carousel: one card at a time that you swipe through: links and pictures
+// "Featured": the last block on Home. A carousel: one card at a time that you swipe through: links and pictures
 // members want everyone to see right now. Brothers can add (no weekly limit); the owner edits or removes theirs, and officers can remove any. It reloads by itself
 // when the featured doorbell rings.
 export default function FeaturedSection() {
@@ -259,7 +259,7 @@ export default function FeaturedSection() {
   return (
     <>
       <div className="mt-6 mb-3 flex min-h-11 items-center justify-between gap-3 px-1">
-        <h2 className="text-2xl font-bold tracking-[-0.01em] text-ink">
+        <h2 className="text-[12px] font-bold tracking-[0.14em] text-muted uppercase">
           Featured
         </h2>
         {state.status === "loaded" && (
