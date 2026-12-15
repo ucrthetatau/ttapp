@@ -4,6 +4,7 @@ import EventsCard from "../dashboard/EventsCard.tsx";
 import YourWeekCard from "../internships/YourWeekCard.tsx";
 import StandingCard from "../dashboard/StandingCard.tsx";
 import { useNow } from "../common/useNow.ts";
+import BusyStatus from "../gym/BusyStatus.tsx";
 import { isPotentialNewMember } from "../members/access.ts";
 
 // The dashboard: what a member needs at a glance. Each card loads on its own and shows its
@@ -32,6 +33,9 @@ export default function HomePage() {
             day: "numeric",
           })}
         </p>
+        <div className="mt-3 flex">
+          <BusyStatus open />
+        </div>
       </header>
       <FeaturedSection />
       {!limited && <StandingCard />}

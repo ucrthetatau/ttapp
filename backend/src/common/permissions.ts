@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from "express";
 export type Action =
   | "dashboard.view" // dues, standing and the brother-only Home cards
   | "events.view" // the events calendar on Home (brothers see theirs, Potential New Members theirs)
+  | "gym.use" // the SRC gym busy status
   | "posts.view" // read the announcements feed
   | "votes.view" // see the open vote, the headcount and past results
   | "driveLinks.view"
@@ -35,6 +36,7 @@ export type Action =
 const memberActions: Action[] = [
   "dashboard.view",
   "events.view",
+  "gym.use",
   "posts.view",
   "votes.view",
   "driveLinks.view",
@@ -56,6 +58,7 @@ const memberActions: Action[] = [
 const pnmActions: Action[] = [
   "events.view",
   "featured.view",
+  "gym.use",
   "studyRooms.view",
 ];
 
