@@ -55,7 +55,7 @@ export default function CurrentVoteCard({
     else setError(result.message);
   }
 
-  // Big pills side by side like a ballot: Yes in gold, No in the raised maroon. Once you have
+  // Big pills side by side like a ballot: Yes in gold, No as a cream outline. Once you have
   // answered, your answer gets a check mark and a ring, and the other one fades back. You can
   // still change it. Full-width surfaces show a press with a color change, not a scale.
   const button = (
@@ -72,7 +72,7 @@ export default function CurrentVoteCard({
       className={`flex w-full items-center justify-center gap-2 rounded-full py-4 text-2xl font-bold transition duration-150 disabled:opacity-60 ${
         value
           ? "bg-gold-400 text-maroon-900 hover:bg-gold-300 active:bg-gold-300"
-          : "bg-gold-tint text-ink hover:brightness-110 active:brightness-125"
+          : "border-2 border-ink/40 bg-transparent text-ink hover:bg-gold-tint active:bg-gold-tint"
       } ${picked ? "ring-2 ring-ink" : ""} ${other ? "opacity-60" : ""}`}
     >
       {sending === value && <Spinner />}

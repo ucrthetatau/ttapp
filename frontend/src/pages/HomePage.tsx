@@ -1,6 +1,9 @@
 import { useAuth } from "../auth/auth.ts";
 import FeaturedSection from "../featured/FeaturedSection.tsx";
+import type { DashboardEventsResponse } from "@ttapp/shared";
 import EventsCard from "../dashboard/EventsCard.tsx";
+import TonightCard from "../dashboard/TonightCard.tsx";
+import { useCard } from "../dashboard/useCard.ts";
 import YourWeekCard from "../internships/YourWeekCard.tsx";
 import StandingCard from "../dashboard/StandingCard.tsx";
 import { useNow } from "../common/useNow.ts";
@@ -14,6 +17,8 @@ import { isPotentialNewMember } from "../members/access.ts";
 // would refuse.
 export default function HomePage() {
   const now = useNow();
+  // Loaded once for the Today card and the Upcoming card.
+  const events = useCard<DashboardEventsResponse>("/api/dashboard/events");
   const auth = useAuth();
   const limited =
     auth.status === "signedIn" && isPotentialNewMember(auth.me.roles);
@@ -37,9 +42,10 @@ export default function HomePage() {
           <BusyStatus open />
         </div>
       </header>
+      <TonightCard state={events.state} />
       {!limited && <StandingCard />}
       {!limited && <YourWeekCard />}
-      <EventsCard />
+      <EventsCard state={events.state} />
       <FeaturedSection />
     </main>
   );
