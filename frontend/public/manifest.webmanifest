@@ -5,7 +5,11 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+<<<<<<< HEAD
   "background_color": "#1a0508",
+=======
+  "background_color": "#5c0000",
+>>>>>>> origin/main
   "theme_color": "#1a0508",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

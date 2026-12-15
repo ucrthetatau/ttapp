@@ -90,7 +90,10 @@ export default function Layout() {
                   ? (auth.me.name ?? auth.me.email)
                   : "?"
               }
+<<<<<<< HEAD
               picture={auth.status === "signedIn" ? auth.me.picture : null}
+=======
+>>>>>>> origin/main
               size={36}
             />
           </button>
@@ -114,7 +117,10 @@ export default function Layout() {
         items={menuItems}
         name={auth.status === "signedIn" ? auth.me.name : null}
         email={auth.status === "signedIn" ? auth.me.email : ""}
+<<<<<<< HEAD
         picture={auth.status === "signedIn" ? auth.me.picture : null}
+=======
+>>>>>>> origin/main
         onSignOut={() => void handleSignOut()}
         signingOut={signingOut}
         signOutFailed={failed}
