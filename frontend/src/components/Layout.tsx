@@ -111,6 +111,8 @@ export default function Layout() {
         open={menuOpen}
         onClose={closeMenu}
         items={menuItems}
+        name={auth.status === "signedIn" ? auth.me.name : null}
+        email={auth.status === "signedIn" ? auth.me.email : ""}
         onSignOut={() => void handleSignOut()}
         signingOut={signingOut}
         signOutFailed={failed}
