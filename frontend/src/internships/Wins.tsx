@@ -15,7 +15,7 @@ export default function Wins({ wins, myId }: { wins: Win[]; myId: string }) {
   const shown = all ? wins : wins.slice(0, FIRST);
   return (
     <>
-      <h2 className="mt-8 mb-3 px-1 text-2xl font-bold tracking-[-0.01em] text-ink">
+      <h2 className="mt-7 mb-2.5 px-1 text-[12px] font-bold tracking-[0.14em] text-muted uppercase">
         Wins
       </h2>
       <ul className="panel space-y-1">

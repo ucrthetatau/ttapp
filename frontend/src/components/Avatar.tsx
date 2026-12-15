@@ -60,7 +60,7 @@ export default function Avatar({
     <span
       aria-hidden="true"
       style={letterStyle}
-      className="flex shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-maroon-700"
+      className="flex shrink-0 items-center justify-center rounded-full bg-gold-tint text-sm font-bold text-gold-400"
     >
       {initialsOf(name)}
     </span>

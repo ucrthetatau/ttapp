@@ -52,7 +52,7 @@ export default function ProductivityPage() {
 
   return (
     <main className="mx-auto max-w-2xl pt-3">
-      <header className="pr-14 pl-1">
+      <header className="pl-1">
         <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
           Productivity
         </h1>

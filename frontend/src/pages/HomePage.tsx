@@ -19,10 +19,10 @@ export default function HomePage() {
     auth.status === "signedIn" && isPotentialNewMember(auth.me.roles);
   return (
     <main className="mx-auto max-w-2xl pt-3">
-      {/* A big bold title with the date under it, level with the floating menu button (fixed in
-          the top-right corner, 44px tall), so the right side is kept clear of it. No greeting: the first thing after the title is what the
-          chapter is featuring, then the member's standing. */}
-      <header className="pr-14 pl-1">
+      {/* A big bold title with the date and the gym pill under it. No greeting. Below it, what
+          needs the member comes first (their standing, then their week), then what is coming up,
+          and last what the chapter is featuring. */}
+      <header className="pl-1">
         <h1 className="text-[44px] leading-none font-bold tracking-[-0.02em] text-ink">
           Today
         </h1>
@@ -37,10 +37,10 @@ export default function HomePage() {
           <BusyStatus open />
         </div>
       </header>
-      <FeaturedSection />
       {!limited && <StandingCard />}
-      <EventsCard />
       {!limited && <YourWeekCard />}
+      <EventsCard />
+      <FeaturedSection />
     </main>
   );
 }

@@ -89,6 +89,29 @@ function CalendarIcon() {
   );
 }
 
+// A birthday gets a cake instead of a calendar. The same words the backend uses to tell a
+// birthday from an ordinary event (features/dashboard/calendar.ts).
+const BIRTHDAY = /\b(birthday|b-?day)s?\b/i;
+
+function CakeIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 21h16M5 21v-8h14v8M12 13V9M12 6V5.5" />
+      <path d="M7 13c1 1.2 2.4 1.2 3.5 0 1.1 1.2 2.5 1.2 3.5 0 1 1.2 2.5 1.2 3 0" />
+    </svg>
+  );
+}
+
 // One event on the timeline: the date and how soon on the left, a dot on a line down the middle
 // (gold and filled for the next event, quieter for the rest), and the title with its details.
 function EventRow({
@@ -122,7 +145,7 @@ function EventRow({
             next ? "bg-gold-400 text-maroon-900" : "bg-gold-tint text-gold-400"
           }`}
         >
-          <CalendarIcon />
+          {BIRTHDAY.test(event.title) ? <CakeIcon /> : <CalendarIcon />}
         </span>
         {!last && (
           <span className="mt-1.5 -mb-5 w-0.5 flex-1 rounded-full bg-ink/15" />

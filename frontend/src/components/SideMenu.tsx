@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { ComponentType } from "react";
 import { NavLink } from "react-router";
 import NotificationSwitch from "../push/NotificationSwitch.tsx";
+import Avatar from "./Avatar.tsx";
 import { ChevronRightIcon, CloseIcon } from "./icons.tsx";
 
 // A row is either a link to a page (`to`) or a button that runs something (`onSelect`), like
@@ -43,7 +44,7 @@ function RowContent({
 const ROW =
   "flex w-full items-center gap-3.5 rounded-2xl px-3 py-2.5 text-left transition-colors duration-150";
 
-// The panel that slides in from the right when the three-line button is pressed: the same
+// The panel that slides in from the right when the avatar in the top bar is pressed: the same
 // frosted glass as the tab bar. A tap on the dark area, the X, Escape, or any link inside closes
 // it. While closed it is "inert", so it can't be tabbed to or read out by a screen reader. Every
 // member has this menu: the links are whatever their roles allow (maybe none), and the
@@ -52,6 +53,8 @@ export default function SideMenu({
   open,
   onClose,
   items,
+  name,
+  email,
   onSignOut,
   signingOut,
   signOutFailed,
@@ -59,6 +62,8 @@ export default function SideMenu({
   open: boolean;
   onClose: () => void;
   items: MenuItem[];
+  name: string | null;
+  email: string;
   onSignOut: () => void;
   signingOut: boolean;
   signOutFailed: boolean;
@@ -95,9 +100,18 @@ export default function SideMenu({
         }`}
       >
         <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-2">
-          <span className="text-2xl font-bold tracking-[-0.01em] text-ink">
-            Menu
-          </span>
+          {/* Who is signed in: the same round avatar as the top bar, the name and the email. */}
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar name={name ?? email} size={48} />
+            <div className="min-w-0">
+              <p className="truncate text-lg leading-tight font-bold text-ink">
+                {name ?? email}
+              </p>
+              {name && (
+                <p className="truncate text-[13px] text-muted">{email}</p>
+              )}
+            </div>
+          </div>
           <button
             ref={closeButton}
             type="button"
