@@ -541,11 +541,7 @@ function Board({ board }: { board: BoardResponse }) {
 
   return (
     <>
-      <div
-        role="tablist"
-        aria-label="Board"
-        className="flex rounded-full border border-hairline p-1"
-      >
+      <div role="tablist" aria-label="Board" className="flex rounded-full p-1">
         {(["week", "all"] as const).map((value) => (
           <button
             key={value}
@@ -567,16 +563,13 @@ function Board({ board }: { board: BoardResponse }) {
           Nobody is on the board yet. Connect your sheet to be first.
         </p>
       ) : (
-        <ol className="panel mt-4 space-y-1 p-2">
+        <ol className="panel mt-4 space-y-1 border-transparent p-2">
           {sorted.map((entry) => {
             const mine = entry.memberId === board.myId;
             const expanded = open === entry.memberId;
             const weeks = entry.ringWeeks;
             return (
-              <li
-                key={entry.memberId}
-                className={`rounded-2xl px-2 ${mine ? "ring-1 ring-gold-400/40 ring-inset" : ""}`}
-              >
+              <li key={entry.memberId} className="rounded-2xl px-2">
                 <button
                   type="button"
                   aria-expanded={expanded}
@@ -593,7 +586,9 @@ function Board({ board }: { board: BoardResponse }) {
                     ring={entry.ring}
                   />
                   <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                    <span className="truncate text-base font-bold text-ink">
+                    <span
+                      className={`truncate text-base font-bold ${mine ? "text-gold-400" : "text-ink"}`}
+                    >
                       {mine ? "You" : shortName(entry.name)}
                     </span>
                     {entry.badges.slice(0, 2).map((badge) => (
