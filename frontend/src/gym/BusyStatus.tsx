@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useBusyStatus } from "./useBusyStatus.ts";
 
 // How full counts as what, for the word under the percent. Four tiers, matching the four bars.
@@ -34,6 +35,7 @@ function Bars({ filled }: { filled: number }) {
  *  nothing at all. While the SRC is shut it says "Closed" with dim bars. */
 export default function BusyStatus({ open }: { open: boolean }) {
   const state = useBusyStatus(open);
+  const [opened, setOpened] = useState(false);
 
   if (state.status === "offline" || state.status === "unavailable") return null;
   if (state.status === "loading") {
@@ -49,15 +51,51 @@ export default function BusyStatus({ open }: { open: boolean }) {
   const tier = percent !== null ? tierOf(percent) : null;
   const label =
     state.status === "closed"
-      ? "Closed"
-      : percent === null
-        ? "No data"
-        : `${percent}% \u00b7 ${tier!.label}`;
+      ? "Gym \u00b7 Closed"
+      : tier
+        ? `Gym \u00b7 ${tier.label}`
+        : "Gym \u00b7 No data";
+
+  // Each group's own percent, for the opened pill: its rooms' counts over their capacities.
+  const groups =
+    state.status === "ready"
+      ? state.groups.flatMap((group) => {
+          const capacity = group.rooms.reduce((sum, r) => sum + r.capacity, 0);
+          if (capacity === 0) return [];
+          const count = group.rooms.reduce((sum, r) => sum + r.count, 0);
+          return [
+            { name: group.name, percent: Math.round((count / capacity) * 100) },
+          ];
+        })
+      : [];
+  const canOpen = groups.length > 0;
 
   return (
-    <div className="glass flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2.5">
+    <button
+      type="button"
+      onClick={() => canOpen && setOpened((value) => !value)}
+      aria-expanded={canOpen ? opened : undefined}
+      disabled={!canOpen}
+      // A pill is only about 30px tall: ::before grows the tap area to 44px without changing how
+      // it looks. Pressing it shrinks it slightly, like the other buttons.
+      className="glass relative flex shrink-0 items-center rounded-full py-1.5 pr-3.5 pl-2.5 text-left transition-transform duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] enabled:active:scale-[0.97] disabled:cursor-default"
+    >
       <Bars filled={tier?.bars ?? 0} />
-      <p className="text-[13px] font-medium text-ink/80">{label}</p>
-    </div>
+      <span className="ml-2 text-[13px] font-medium text-ink/80">{label}</span>
+      <span className="pill-more" data-open={opened}>
+        <span inert={!opened} className="block">
+          <span className="flex gap-2 pl-2 whitespace-nowrap">
+            {groups.map((group) => (
+              <span
+                key={group.name}
+                className="border-l border-ink/20 pl-2 text-[13px] font-medium text-ink/80 tabular-nums"
+              >
+                {group.name} {group.percent}%
+              </span>
+            ))}
+          </span>
+        </span>
+      </span>
+    </button>
   );
 }
