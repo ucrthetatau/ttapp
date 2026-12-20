@@ -11,7 +11,11 @@ import {
   members,
   scheduledSends,
 } from "../../common/db/schema.ts";
-import { pushToAudience, pushToMember } from "../../common/push.ts";
+import {
+  type Delivery,
+  pushToAudience,
+  pushToMember,
+} from "../../common/push.ts";
 import { notPotentialNewMember } from "../../common/pnm.ts";
 import { isBirthday, readDay } from "../dashboard/calendar.ts";
 import { pacificToday } from "../internships/stats.ts";
@@ -26,6 +30,18 @@ const EVENTS_UNTIL = 12;
 // out with the calendars that did answer, so one broken calendar cannot hold everything back.
 const RETRY_MINUTES = 30;
 const MAX_LINES = 5;
+
+/**
+ * High priority, kept by the push service until `untilHour` Pacific today. These go out while
+ * phones sleep: a normal-priority message can be held by an idle iPhone past the default one-hour
+ * keep and then dropped unseen, which is how a midnight birthday went missing.
+ */
+export function wakingDelivery(minutes: number, untilHour: number): Delivery {
+  return {
+    urgency: "high",
+    keepForSeconds: Math.max(60, (untilHour * 60 - minutes) * 60),
+  };
+}
 
 /** Pacific date ("YYYY-MM-DD") and minutes since midnight there. */
 export function pacificClock(now: Date): { day: string; minutes: number } {
@@ -187,15 +203,20 @@ async function sendBirthdays(day: string, minutes: number): Promise<string> {
       tag: `birthday-${day}`,
       alwaysShow: true, // nothing on the open page shows this, so never skip it
     },
+    wakingDelivery(minutes, 24),
   );
   for (const owner of owners) {
-    await pushToMember(owner.id, {
-      title: "Happy birthday!",
-      body: "The whole chapter is wishing you a great day.",
-      url: "/",
-      tag: `birthday-me-${day}`,
-      alwaysShow: true,
-    });
+    await pushToMember(
+      owner.id,
+      {
+        title: "Happy birthday!",
+        body: "The whole chapter is wishing you a great day.",
+        url: "/",
+        tag: `birthday-me-${day}`,
+        alwaysShow: true,
+      },
+      wakingDelivery(minutes, 24),
+    );
   }
   return `sent to ${everyone} devices, ${owners.length} greeted`;
 }
@@ -256,13 +277,18 @@ async function sendEvents(
   if (!(await claim(key))) return "already sent";
   if (lines.length === 0) return "no events";
 
-  const sent = await pushToAudience(audience, [], {
-    title: "Today on the calendar",
-    body: lines.join("\n"),
-    url: "/",
-    tag: `events-${audience}-${day}`,
-    alwaysShow: true,
-  });
+  const sent = await pushToAudience(
+    audience,
+    [],
+    {
+      title: "Today on the calendar",
+      body: lines.join("\n"),
+      url: "/",
+      tag: `events-${audience}-${day}`,
+      alwaysShow: true,
+    },
+    wakingDelivery(minutes, EVENTS_UNTIL),
+  );
   return `sent to ${sent} devices`;
 }
 
