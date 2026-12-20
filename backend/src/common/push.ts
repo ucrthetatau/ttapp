@@ -24,6 +24,18 @@ const SEND_TIMEOUT_MS = 5000;
 // "a vote just opened" is useless the next morning.
 const KEEP_FOR_SECONDS = 3600;
 
+/**
+ * How a message travels. The default (normal priority, kept an hour) suits messages sent the
+ * moment something happens. The clock-driven ones (birthdays, the morning events) go out while
+ * phones sleep: at normal priority an idle iPhone may hold a message for later, and after an
+ * hour Apple throws it away unseen, so those ask for high priority and a longer keep.
+ */
+export type Delivery = { urgency: "high" | "normal"; keepForSeconds: number };
+const IMMEDIATE: Delivery = {
+  urgency: "normal",
+  keepForSeconds: KEEP_FOR_SECONDS,
+};
+
 let configured = false;
 
 // Gives the library our keys the first time it is needed. Returns false (and does nothing)
@@ -57,7 +69,7 @@ type Target = { id: string; endpoint: string; p256dh: string; auth: string };
 async function sendToTargets(
   targets: Target[],
   payload: PushPayload,
-  urgency: "high" | "normal",
+  delivery: Delivery = IMMEDIATE,
 ): Promise<number> {
   if (targets.length === 0 || !configure()) return 0;
   const text = JSON.stringify(payload);
@@ -71,7 +83,11 @@ async function sendToTargets(
             keys: { p256dh: target.p256dh, auth: target.auth },
           },
           text,
-          { TTL: KEEP_FOR_SECONDS, urgency, timeout: SEND_TIMEOUT_MS },
+          {
+            TTL: Math.max(60, Math.round(delivery.keepForSeconds)),
+            urgency: delivery.urgency,
+            timeout: SEND_TIMEOUT_MS,
+          },
         );
         return true;
       } catch (error) {
@@ -123,7 +139,7 @@ export async function pushVoteOpened(
         alwaysShow: true,
       },
       // Votes are time-sensitive, so ask the push service to deliver right away.
-      "high",
+      { ...IMMEDIATE, urgency: "high" },
     );
   } catch (error) {
     console.error("Push: could not send the vote notification", error);
@@ -163,7 +179,7 @@ export async function pushNewPost(
         url: "/posts",
         tag: `post-${postId}`,
       },
-      "normal",
+      IMMEDIATE,
     );
   } catch (error) {
     console.error("Push: could not send the post notification", error);
@@ -199,7 +215,7 @@ export async function pushNewFeatured(
         url: "/",
         tag: `featured-${itemId}`,
       },
-      "normal",
+      IMMEDIATE,
     );
   } catch (error) {
     console.error("Push: could not send the featured notification", error);
@@ -232,7 +248,7 @@ export async function pushOfferShout(
         url: "/leaderboard",
         tag: `offer-${shoutId}`,
       },
-      "normal",
+      IMMEDIATE,
     );
   } catch (error) {
     console.error("Push: could not send the offer notification", error);
@@ -247,13 +263,14 @@ export async function pushOfferShout(
 export async function pushToMember(
   memberId: string,
   payload: PushPayload,
+  delivery: Delivery = IMMEDIATE,
 ): Promise<number> {
   try {
     const targets = await db
       .select(targetColumns)
       .from(pushSubscriptions)
       .where(eq(pushSubscriptions.memberId, memberId));
-    return await sendToTargets(targets, payload, "normal");
+    return await sendToTargets(targets, payload, delivery);
   } catch (error) {
     console.error("Push: could not send the reminder", error);
     return 0;
@@ -269,6 +286,7 @@ export async function pushToAudience(
   audience: "brothers" | "pnm",
   exceptIds: string[],
   payload: PushPayload,
+  delivery: Delivery = IMMEDIATE,
 ): Promise<number> {
   try {
     const targets = await db
@@ -284,7 +302,7 @@ export async function pushToAudience(
           exceptIds.length > 0 ? notInArray(members.id, exceptIds) : undefined,
         ),
       );
-    return await sendToTargets(targets, payload, "normal");
+    return await sendToTargets(targets, payload, delivery);
   } catch (error) {
     console.error("Push: could not send the group notification", error);
     return 0;
@@ -306,6 +324,6 @@ export async function pushFeaturedOpenedToPnm(): Promise<number> {
       url: "/",
       tag: "featured-pnm-open",
     },
-    "normal",
+    IMMEDIATE,
   );
 }
