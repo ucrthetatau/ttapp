@@ -5,7 +5,11 @@ import { db } from "./db/client.ts";
 import { members, sessions } from "./db/schema.ts";
 
 export const SESSION_COOKIE = "session";
-const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SESSION_LIFETIME_MS = 30 * DAY_MS;
+// A session is extended once it has used up this much of its lifetime, not on every request.
+// Opening the app sends several requests at once, and each extension is a database write.
+const EXTEND_AFTER_MS = DAY_MS;
 
 // Only the hash is stored, so reading the sessions table can't be used to sign in.
 // SHA-256 is enough here: the token is long and random, unlike a password.
@@ -28,11 +32,12 @@ export async function createSession(memberId: string) {
 }
 
 // Finds the active member behind a token, or undefined if the token is unknown, expired,
-// or belongs to a removed member. A valid session is extended on every request (sliding).
+// or belongs to a removed member. A valid session is extended as it is used (sliding), at
+// most about once a day, so it ends 29 to 30 days after the last use.
 export async function findSession(token: string) {
   const tokenHash = hashToken(token);
   const [row] = await db
-    .select({ member: members })
+    .select({ member: members, expiresAt: sessions.expiresAt })
     .from(sessions)
     .innerJoin(members, eq(sessions.memberId, members.id))
     .where(
@@ -43,6 +48,9 @@ export async function findSession(token: string) {
       ),
     );
   if (!row) return undefined;
+
+  const used = Date.now() + SESSION_LIFETIME_MS - row.expiresAt.getTime();
+  if (used < EXTEND_AFTER_MS) return row;
 
   const expiresAt = newExpiry();
   await db

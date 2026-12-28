@@ -230,6 +230,13 @@ export default function VotesPage() {
           {state.message}
         </p>
       )}
+      {/* Results from last time can show while the open vote is still being checked. */}
+      {state.status === "checking" && (
+        <>
+          <SectionTitle>Open vote</SectionTitle>
+          <VoteCardSkeleton />
+        </>
+      )}
       {state.status === "loaded" && (
         <>
           {closedResult && (
@@ -342,7 +349,10 @@ export default function VotesPage() {
               )}
             </>
           )}
-
+        </>
+      )}
+      {(state.status === "checking" || state.status === "loaded") && (
+        <>
           <SectionTitle>Recent results</SectionTitle>
           {state.past.length === 0 ? (
             <p className="panel text-ink/70">No votes have been closed yet.</p>

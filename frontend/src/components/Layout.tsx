@@ -12,6 +12,7 @@ import PushBanner from "../push/PushBanner.tsx";
 import PushProvider from "../push/PushProvider.tsx";
 import Avatar from "./Avatar.tsx";
 import { BellIcon, LinkIcon, UsersIcon } from "./icons.tsx";
+import PrefetchTabs from "./PrefetchTabs.tsx";
 import SideMenu from "./SideMenu.tsx";
 import type { MenuItem } from "./SideMenu.tsx";
 import TabBar from "./TabBar.tsx";
@@ -99,6 +100,9 @@ export default function Layout() {
         <Outlet />
       </div>
       <TabBar />
+      {auth.status === "signedIn" && (
+        <PrefetchTabs limited={isPotentialNewMember(auth.me.roles)} />
+      )}
       {showTrackerNotice && auth.status === "signedIn" && (
         <TrackerNotice email={auth.me.email} />
       )}
