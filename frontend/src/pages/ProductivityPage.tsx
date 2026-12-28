@@ -8,23 +8,13 @@ import { ago, nextDays } from "../study/days.ts";
 import HandoffDialog from "../study/HandoffDialog.tsx";
 import type { Pick } from "../study/handoff.ts";
 import StudyGrid, { StudyGridSkeleton } from "../study/StudyGrid.tsx";
+import { saveLibrary, savedLibrary } from "../study/savedLibrary.ts";
 import { useStudyRooms } from "../study/useStudyRooms.ts";
 
 const LIBRARY_NAMES: Record<StudyLibrary, string> = {
   rivera: "Rivera",
   orbach: "Orbach",
 };
-const SAVED_LIBRARY = "studyLibrary";
-
-// Which library this phone looked at last, so the page opens where the member left off.
-function savedLibrary(): StudyLibrary {
-  try {
-    const saved = localStorage.getItem(SAVED_LIBRARY);
-    return STUDY_LIBRARIES.find((library) => library === saved) ?? "orbach";
-  } catch {
-    return "orbach";
-  }
-}
 
 // /productivity: which group study rooms are free at Rivera and Orbach. The availability comes
 // from the library's booking site (through our backend); the booking itself happens there.
@@ -41,11 +31,7 @@ export default function ProductivityPage() {
 
   function chooseLibrary(next: StudyLibrary) {
     setLibrary(next);
-    try {
-      localStorage.setItem(SAVED_LIBRARY, next);
-    } catch {
-      // Private browsing can refuse storage; the choice just isn't remembered.
-    }
+    saveLibrary(next);
   }
 
   const index = STUDY_LIBRARIES.indexOf(library);

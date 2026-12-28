@@ -1,6 +1,7 @@
 import type { MeResponse } from "@ttapp/shared";
 import { DOORBELL } from "@ttapp/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useCoalesced } from "../common/useCoalesced.ts";
 import { useDoorbell } from "../common/useDoorbell.ts";
@@ -24,6 +25,31 @@ function MemberDoorbell({ onChange }: { onChange: () => void }) {
 // changed), and shares the answer.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: "loading" });
+  const client = useQueryClient();
+
+  // Whose eyes the remembered copies were loaded for: null when signed out, undefined while we
+  // don't know. Effects run after the screens have changed, so what is "on screen" below
+  // already fits the new roles.
+  let viewer: string | null | undefined;
+  if (state.status === "signedOut") viewer = null;
+  if (state.status === "signedIn") {
+    viewer = JSON.stringify([state.me.email, [...state.me.roles].sort()]);
+  }
+  const loadedFor = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (viewer === undefined || viewer === loadedFor.current) return;
+    const before = loadedFor.current;
+    loadedFor.current = viewer;
+    if (viewer === null) {
+      // Nothing one person loaded may be left for the next person on this phone.
+      client.clear();
+    } else if (before) {
+      // Your own roles changed. Some copies may be things you can no longer see, or lack things
+      // you now can: drop the ones not on screen and refresh the ones that are.
+      client.removeQueries({ type: "inactive" });
+      void client.invalidateQueries();
+    }
+  }, [client, viewer]);
 
   // quiet = a re-read while the app is open: the screen is never swapped for "Loading", a
   // network blip keeps the current state, and only a clear answer changes anything.

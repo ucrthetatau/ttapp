@@ -1,64 +1,55 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { readError } from "../common/readError.ts";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { HttpError, getJson } from "../common/getJson.ts";
 
 export type CardState<T> =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "loaded"; data: T };
 
-// Members who come back to the app after a while should see fresh numbers, but one who flips
-// between apps every few seconds should not cause a request each time.
-const REFRESH_AFTER_MS = 30_000;
+/** One address's shared copy. Prefetching uses this too, so both mean the same copy. */
+export function cardQuery<T>(url: string) {
+  return queryOptions({
+    queryKey: ["card", url],
+    queryFn: () => getJson<T>(url),
+  });
+}
 
 // Loads one dashboard card on its own: its own loading state and its own error, so a card
-// that fails never blanks the others. The old data stays on screen while a refresh runs.
-// It refreshes when the member returns to the app (a tab or an installed app coming back to
-// the front), because the sheets and calendars have no doorbell of their own.
-export function useCard<T>(url: string): {
+// that fails never blanks the others. The last copy (common/queryClient.ts) shows at once and
+// stays on screen while a refresh runs. It also refreshes when the member returns to the app (a
+// tab or an installed app coming back to the front), because the sheets and calendars have no
+// doorbell of their own.
+//
+// `standIn` is another address whose copy may be shown until this one answers. A card that uses
+// it keeps no copy of its own after it closes, so the two can never disagree.
+export function useCard<T>(
+  url: string,
+  { standIn }: { standIn?: string } = {},
+): {
   state: CardState<T>;
+  /** True once `state` is this address's own answer, not a stand-in. */
+  own: boolean;
   reload: () => void;
 } {
-  const [state, setState] = useState<CardState<T>>({ status: "loading" });
-  const [version, setVersion] = useState(0);
-  const reload = useCallback(() => setVersion((current) => current + 1), []);
-  const loadedAt = useRef(0);
+  const client = useQueryClient();
+  const { data, error, isPlaceholderData, refetch } = useQuery({
+    ...cardQuery<T>(url),
+    ...(standIn && {
+      placeholderData: () =>
+        client.getQueryData(cardQuery<T>(standIn).queryKey),
+      gcTime: 0,
+    }),
+  });
+  const reload = useCallback(() => void refetch(), [refetch]);
 
-  useEffect(() => {
-    let cancelled = false;
+  // A blip (no signal, a server hiccup) keeps the last copy. A refusal ("not signed in", "not
+  // allowed") does not: the old copy may be something this person should no longer see.
+  const refused = error instanceof HttpError && error.status < 500;
+  let state: CardState<T>;
+  if (data !== undefined && !refused) state = { status: "loaded", data };
+  else if (error) state = { status: "error", message: error.message };
+  else state = { status: "loading" };
 
-    async function load() {
-      let next: CardState<T>;
-      try {
-        const res = await fetch(url);
-        next = res.ok
-          ? { status: "loaded", data: (await res.json()) as T }
-          : { status: "error", message: await readError(res) };
-      } catch {
-        next = { status: "error", message: "Can't reach the server." };
-      }
-      if (cancelled) return;
-      loadedAt.current = Date.now();
-      setState(next);
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [url, version]);
-
-  useEffect(() => {
-    function onVisible() {
-      if (
-        document.visibilityState === "visible" &&
-        Date.now() - loadedAt.current > REFRESH_AFTER_MS
-      ) {
-        reload();
-      }
-    }
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [reload]);
-
-  return { state, reload };
+  return { state, own: data !== undefined && !isPlaceholderData, reload };
 }

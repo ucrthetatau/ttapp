@@ -1,5 +1,7 @@
 import type { StudyLibrary, StudyRoomsResponse } from "@ttapp/shared";
-import { useCallback, useEffect, useState } from "react";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { HttpError, getJson } from "../common/getJson.ts";
 
 export type StudyRoomsState =
   | { status: "loading" }
@@ -10,78 +12,42 @@ export type StudyRoomsState =
 // for about a minute for everybody, so asking more often would only get the same copy back.
 const REFRESH_MS = 60_000;
 
+/** One library's day. Each library and day is its own copy, so days never get mixed up. */
+export function studyRoomsQuery(library: StudyLibrary, date: string) {
+  return queryOptions({
+    queryKey: ["study-rooms", library, date],
+    queryFn: () =>
+      getJson<StudyRoomsResponse>(
+        `/api/study-rooms?library=${library}&date=${date}`,
+      ),
+  });
+}
+
+function errorText(error: Error): string {
+  if (!(error instanceof HttpError)) return error.message;
+  return error.status === 502
+    ? "The library's booking site isn't answering right now."
+    : "Couldn't load the rooms.";
+}
+
 // Loads one library's day, and again every minute while the page is visible, when the phone
-// comes back to the app, and when refresh() is called. Changing the library or the day shows
-// the loading placeholder (the old day's rooms would be wrong); a refresh of the same day keeps
-// what is on screen until the new copy arrives, and keeps it if that refresh fails.
+// comes back to the app, and when refresh() is called. A library or day seen before shows its
+// last copy (the page says how old it is) until the new one arrives; one not seen yet shows the
+// loading placeholder. A refresh that fails keeps what is on screen.
 export function useStudyRooms(
   library: StudyLibrary,
   date: string,
 ): { state: StudyRoomsState; refreshing: boolean; refresh: () => void } {
-  const key = `${library}|${date}`;
-  const [result, setResult] = useState<{
-    key: string;
-    state: StudyRoomsState;
-  }>({ key, state: { status: "loading" } });
-  const [version, setVersion] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
-  const refresh = useCallback(() => setVersion((current) => current + 1), []);
+  const { data, error, isFetching, refetch } = useQuery({
+    ...studyRoomsQuery(library, date),
+    refetchInterval: REFRESH_MS,
+    refetchOnWindowFocus: "always",
+  });
+  const refresh = useCallback(() => void refetch(), [refetch]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      setRefreshing(true);
-      let next: StudyRoomsState;
-      try {
-        const res = await fetch(
-          `/api/study-rooms?library=${library}&date=${date}`,
-        );
-        if (res.ok) {
-          next = {
-            status: "loaded",
-            data: (await res.json()) as StudyRoomsResponse,
-          };
-        } else if (res.status === 502) {
-          next = {
-            status: "error",
-            message: "The library's booking site isn't answering right now.",
-          };
-        } else {
-          next = { status: "error", message: "Couldn't load the rooms." };
-        }
-      } catch {
-        next = { status: "error", message: "Can't reach the server." };
-      }
-      if (cancelled) return;
-      setRefreshing(false);
-      setResult((current) =>
-        // A failed refresh of a day already on screen keeps that day.
-        next.status === "error" &&
-        current.key === key &&
-        current.state.status === "loaded"
-          ? current
-          : { key, state: next },
-      );
-    }
-
-    void load();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, REFRESH_MS);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [library, date, key, version]);
-
-  // The result belongs to the library and day it was loaded for; anything else is still loading.
-  const state: StudyRoomsState =
-    result.key === key ? result.state : { status: "loading" };
-  return { state, refreshing, refresh };
+  let state: StudyRoomsState;
+  if (data) state = { status: "loaded", data };
+  else if (error) state = { status: "error", message: errorText(error) };
+  else state = { status: "loading" };
+  return { state, refreshing: isFetching, refresh };
 }

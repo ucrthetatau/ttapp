@@ -65,7 +65,7 @@ export async function requireLogin(
     return;
   }
 
-  // findSession pushed the expiry out, so the cookie's lifetime has to follow.
+  // findSession may have pushed the expiry out, so the cookie's lifetime has to follow.
   setSessionCookie(res, token, session.expiresAt);
   req.auth = {
     member: session.member,

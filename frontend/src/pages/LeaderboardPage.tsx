@@ -5,7 +5,7 @@ import type {
   WinStage,
 } from "@ttapp/shared";
 import { MAX_WEEKLY_GOAL } from "@ttapp/shared";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Avatar from "../components/Avatar.tsx";
 import SectionTitle from "../components/SectionTitle.tsx";
 import { Skeleton } from "../components/Skeleton.tsx";
@@ -21,6 +21,7 @@ import {
 import type { Result } from "../internships/api.ts";
 import { WIN_TEXT, shortName } from "../internships/format.ts";
 import { readSetup, saveSetup } from "../internships/setup.ts";
+import { useMyTracker } from "../internships/useMyTracker.ts";
 import WeekBar from "../internships/WeekBar.tsx";
 import FeedRow from "../internships/FeedRow.tsx";
 import { ICONS } from "../internships/icons.tsx";
@@ -633,19 +634,14 @@ function Board({ board }: { board: BoardResponse }) {
 }
 
 export default function LeaderboardPage() {
-  const mine = useCard<MyInternships>("/api/internships/me?fresh=1");
+  const mine = useMyTracker();
   const board = useCard<BoardResponse>("/api/internships/board");
+  const me = mine.state.status === "loaded" ? mine.state.data : null;
+
   // A change you just made shows at once; the board is re-read to match.
-  const [override, setOverride] = useState<MyInternships | null>(null);
-
-  const loaded = mine.state.status === "loaded" ? mine.state.data : null;
-  // A fresh load from the server replaces what a button press showed.
-  useEffect(() => setOverride(null), [loaded]);
-  const me = override ?? loaded;
-
   function apply(result: Result) {
     if (result.ok) {
-      setOverride(result.me);
+      void mine.show(result.me);
       board.reload();
     }
   }

@@ -3,13 +3,14 @@ import { Link } from "react-router";
 import SectionTitle from "../components/SectionTitle.tsx";
 import { Skeleton } from "../components/Skeleton.tsx";
 import { useCard } from "../dashboard/useCard.ts";
+import { MY_TRACKER } from "./useMyTracker.ts";
 import WeekBar from "./WeekBar.tsx";
 
 // Home's "Your week": how many jobs you applied to this week against your goal as one bar, and
 // a way into the Leaderboard. Opening Home is also what re-reads your sheet, so the numbers are
 // as fresh as your last visit. A brother who has not connected a sheet does not see the card.
 export default function YourWeekCard() {
-  const { state } = useCard<MyInternships>("/api/internships/me");
+  const { state } = useCard<MyInternships>(MY_TRACKER);
 
   let body: React.ReactNode;
   if (state.status === "loading") {
