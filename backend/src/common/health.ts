@@ -6,6 +6,11 @@ import type { HealthResponse } from "@ttapp/shared";
 export const healthRouter = Router();
 
 healthRouter.get("/", (_req, res) => {
-  const body: HealthResponse = { status: "ok", time: new Date().toISOString() };
+  const body: HealthResponse = {
+    status: "ok",
+    time: new Date().toISOString(),
+    // Render sets this. A release reads it to confirm the new version is really live.
+    commit: process.env.RENDER_GIT_COMMIT ?? null,
+  };
   res.json(body);
 });

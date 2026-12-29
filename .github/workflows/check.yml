@@ -1,13 +1,32 @@
-# Runs on every push and pull request. A red X means formatting, lint, or types failed.
+# Runs on every pull request, and on main as the first step of a release (release.yml).
+# Merging to main is blocked until the job named "check" passes. Keep that name: branch
+# protection looks for it.
+#
+# A red X? Open the failed step. docs/ship-a-change.md says what each one means.
 name: Check
 
 on:
-  push:
   pull_request:
+  workflow_call: # used by release.yml
+
+permissions:
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # An empty database that exists only for this run. Nothing here can reach dev or prod.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      LOCAL_DATABASE: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,4 +34,34 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run check
+
+      - name: Formatting, lint and types
+        run: npm run check
+
+      - name: Tests
+        run: npm test
+        env:
+          TEST_DATABASE_URL: ${{ env.LOCAL_DATABASE }}
+
+      # schema.ts was changed but nobody ran `npm run db:generate -w backend`.
+      - name: Every database change has a migration
+        run: |
+          npm run db:generate -w backend < /dev/null
+          if [ -n "$(git status --porcelain backend/drizzle)" ]; then
+            echo "::error::schema.ts changed without a migration. Run: npm run db:generate -w backend"
+            exit 1
+          fi
+
+      # The same commands a release uses on prod, on an empty database.
+      - name: The backend starts on a freshly migrated database
+        env:
+          DATABASE_URL: ${{ env.LOCAL_DATABASE }}
+          NODE_ENV: production
+        run: |
+          npm run db:migrate -w backend
+          npm run start -w backend &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors \
+            http://localhost:3000/api/health
+
+      - name: The website builds
+        run: npm run build -w frontend

@@ -1,0 +1,66 @@
+# Backs up the live database every week, and before a release changes it.
+# What it does: tools/backup/backup.mjs. Getting data back: docs/undo-a-release.md.
+#
+# It does nothing until the repo variable BACKUPS is "on" (docs/pipeline-setup.md).
+name: Backup
+
+on:
+  schedule:
+    - cron: "23 10 * * 1" # Mondays, 10:23 UTC
+  workflow_dispatch: # the "Run workflow" button
+  workflow_call: # used by release.yml, which goes on only if "saved" is yes
+    outputs:
+      saved:
+        value: ${{ jobs.backup.outputs.saved }}
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    if: vars.BACKUPS == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      saved: ${{ steps.backup.outputs.saved }}
+    environment: backup # its secrets are only given to runs from main
+    services:
+      postgres: # an empty database, to prove the backup restores
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # pg_dump must be at least as new as the Postgres on Supabase (17).
+      - name: Install the Postgres tools
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install --yes --no-install-recommends postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Back up
+        id: backup
+        run: |
+          node tools/backup/backup.mjs
+          echo "saved=yes" >> "$GITHUB_OUTPUT"
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_DRIVE_REFRESH_TOKEN: ${{ secrets.BACKUP_DRIVE_REFRESH_TOKEN }}
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          THROWAWAY_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      # Healthchecks.io emails when this says "fail", and also when it stays silent, which is
+      # how we find out if GitHub ever switches the schedule off.
+      - name: Report the result
+        if: always()
+        env:
+          PING_URL: ${{ secrets.BACKUP_PING_URL }}
+        run: |
+          [ -z "$PING_URL" ] || curl --silent --show-error --max-time 20 --retry 3 \
+            "$PING_URL${{ job.status != 'success' && '/fail' || '' }}"

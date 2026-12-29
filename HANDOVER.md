@@ -2,6 +2,8 @@
 
 For whoever looks after the app next. This says where things live, what each setting does, and what breaks if something is missing. It contains no passwords: those are in the chapter's password manager.
 
+To set up your computer, start with the [README](README.md). If something is broken right now, go to [Undo a release](docs/undo-a-release.md).
+
 ## Where things run
 
 | Piece                       | Where                                             | Notes                                                                |
@@ -38,7 +40,24 @@ Never put real values in the repo or in chat. Real values live in the password m
 | ---------------------------------------------------- | ---------------------------------------------------------------- |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | The doorbell, from `ttapp-prod`. Changing them needs a redeploy. |
 
-**GitHub repository secret:** `CRON_SECRET`.
+**GitHub:** the repository secret `CRON_SECRET`, plus the pipeline keys below.
+
+### Pipeline keys
+
+Used by the backups and releases ([Pipeline setup](docs/pipeline-setup.md) says how to make each one). Each lives in a GitHub environment that only runs from `main` can use.
+
+| Environment           | Name                                                   | What it is                                                                                                    | Without it                                      |
+| --------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `backup`              | `BACKUP_DATABASE_URL`                                  | Read-only login to `ttapp-prod`                                                                               | Backups fail, and so do database changes        |
+| `backup`              | `BACKUP_PASSPHRASE`                                    | Locks the backups. **Also keep it in the password manager: if it is lost, no backup can be opened**           | Same                                            |
+| `backup`              | `BACKUP_DRIVE_REFRESH_TOKEN`                           | Saves files to the chapter's Drive. Can only see files it made                                                | Same                                            |
+| `backup`              | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Same as on Render                                                                                             | Same                                            |
+| `production-database` | `PROD_DATABASE_URL`                                    | Full login to `ttapp-prod`. Given out only after Approve. Same value as `DATABASE_URL` on Render: change both | Database changes fail                           |
+| `production`          | `RENDER_DEPLOY_HOOK_URL`                               | Tells Render to deploy                                                                                        | The backend can't be released                   |
+| `production`          | `VERCEL_TOKEN`                                         | Publishes the website. **Can expire**                                                                         | The website can't be released                   |
+| Several               | `JOBS_PING_URL`, `BACKUP_PING_URL`, `RELEASE_PING_URL` | Healthchecks.io addresses that send the alert emails. `JOBS_PING_URL` is a repository secret                  | Everything works, but nobody hears of a failure |
+
+Repository variables (not secret): `BACKUPS` and `RELEASES` turn each part on when they are `on`. `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` say which Vercel project to publish.
 
 Local development uses `backend/.env` and `frontend/.env.local` (both are git-ignored). Copy from the `.env.example` files, and point them at `ttapp-dev`, never prod.
 
@@ -184,7 +203,7 @@ Things to know:
 - **If Supabase pauses the project, this stops with it, silently.** Keep the daily GitHub job above: it is what keeps the database from pausing. Whether the 5-minute job's own activity counts toward that is not confirmed.
 - **If the Render address changes,** run `cron.unschedule('ping-backend')` and schedule it again with the new address.
 - **Render's free plan gives about 750 instance-hours a month for the whole account.** One service awake all month uses about 744, so any other free Render service on the same account shares that pool.
-- **No alert if the backend goes down.** This job only pings; it does not tell anyone. A free outside monitor (UptimeRobot or similar) could add that later.
+- **This job tells nobody if the backend goes down.** It only pings. Outage emails come from UptimeRobot, once it is set up ([Pipeline setup](docs/pipeline-setup.md), part 3).
 
 ### Birthday and morning-events notifications (the 5-minute tick)
 
@@ -233,9 +252,11 @@ Links and pictures members want everyone to see right now, as a swipeable carous
 
 ## Changing the database
 
-Table changes are migration files in `backend/drizzle/`. To apply them: `npm run db:migrate -w backend` with `DATABASE_URL` pointing at the target database.
+How to make a change: [Ship a change](docs/ship-a-change.md). Table changes are migration files in `backend/drizzle/`.
 
-**Order matters:** apply a new migration to `ttapp-prod` _before_ the code that needs it is merged and deployed. Otherwise the live backend asks for a column that is not there yet.
+**When the release pipeline is on** (the GitHub variable `RELEASES` is `on`), a release applies them to `ttapp-prod` after someone clicks Approve. Don't run them on prod by hand.
+
+**When it is off,** apply them yourself: `npm run db:migrate -w backend` with `DATABASE_URL` pointing at the target database. **Order matters:** apply a new migration to `ttapp-prod` _before_ the code that needs it is merged and deployed. Otherwise the live backend asks for a column that is not there yet.
 
 Check that it worked by looking at the table's columns in the Supabase SQL editor, not only the terminal.
 

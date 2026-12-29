@@ -1,0 +1,26 @@
+# Dependabot opens pull requests that update packages; the checks run on each one.
+# Routine updates come as one pull request a month. Security fixes come separately, right away
+# (that part is a switch: repo Settings > Advanced Security > Dependabot security updates).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      routine:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Big version jumps can break things and need a person to plan them.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

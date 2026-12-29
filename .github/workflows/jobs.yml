@@ -27,6 +27,15 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             https://ttapp-dheg.onrender.com/api/jobs/run
 
+      # Emails us if the job failed, or if it stops running at all (Healthchecks.io).
+      - name: Report the result
+        if: always()
+        env:
+          PING_URL: ${{ secrets.JOBS_PING_URL }}
+        run: |
+          [ -z "$PING_URL" ] || curl --silent --show-error --max-time 20 --retry 3 \
+            "$PING_URL${{ job.status != 'success' && '/fail' || '' }}"
+
       # EXPERIMENT: GitHub turns scheduled workflows off after 60 days without repo activity.
       # Re-enabling the workflow may restart that clock. Not confirmed, so keep committing
       # at least every 60 days, and watch for GitHub's warning email.
