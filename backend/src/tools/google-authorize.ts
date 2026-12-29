@@ -8,7 +8,7 @@
 // backend/.env (and Render) as GOOGLE_OAUTH_REFRESH_TOKEN. The token is a password for that
 // Gmail's Drive: it is printed once here and nowhere else.
 //
-//   npm run google:authorize -w backend -- --backups
+//   npm.cmd run google:authorize -w backend -- --backups     (Mac: npm)
 //
 // Same steps, but for the database backups (tools/backup/). That token goes in GitHub as
 // BACKUP_DRIVE_REFRESH_TOKEN and is much weaker on purpose: it only reaches files the backup
