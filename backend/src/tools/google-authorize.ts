@@ -7,6 +7,12 @@
 // Gmail (not a personal account), allow Drive access, and it prints a refresh token to paste into
 // backend/.env (and Render) as GOOGLE_OAUTH_REFRESH_TOKEN. The token is a password for that
 // Gmail's Drive: it is printed once here and nowhere else.
+//
+//   npm run google:authorize -w backend -- --backups
+//
+// Same steps, but for the database backups (tools/backup/). That token goes in GitHub as
+// BACKUP_DRIVE_REFRESH_TOKEN and is much weaker on purpose: it only reaches files the backup
+// job made itself, not the rest of the chapter's Drive.
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
@@ -20,6 +26,7 @@ if (!id || !secret) {
   process.exit(1);
 }
 
+const forBackups = process.argv.includes("--backups");
 const PORT = 53682;
 const redirect = `http://127.0.0.1:${PORT}/`;
 const client = new OAuth2Client(id, secret, redirect);
@@ -27,7 +34,11 @@ const state = randomBytes(16).toString("hex");
 const url = client.generateAuthUrl({
   access_type: "offline",
   prompt: "consent", // makes Google hand back a refresh token every time
-  scope: ["https://www.googleapis.com/auth/drive"],
+  scope: [
+    forBackups
+      ? "https://www.googleapis.com/auth/drive.file"
+      : "https://www.googleapis.com/auth/drive",
+  ],
   state,
 });
 
@@ -56,6 +67,9 @@ const server = createServer(async (req, res) => {
       console.error(
         "Google did not return a refresh token. Remove the app at https://myaccount.google.com/permissions and run this again.",
       );
+    } else if (forBackups) {
+      console.log("\nSave this in GitHub as BACKUP_DRIVE_REFRESH_TOKEN:\n");
+      console.log(`${tokens.refresh_token}\n`);
     } else {
       console.log("\nPaste this line into backend/.env (and Render):\n");
       console.log(`GOOGLE_OAUTH_REFRESH_TOKEN=${tokens.refresh_token}\n`);

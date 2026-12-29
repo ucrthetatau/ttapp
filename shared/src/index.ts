@@ -291,6 +291,8 @@ export type PostRsvpsResponse = {
 export type HealthResponse = {
   status: "ok";
   time: string; // ISO timestamp, e.g. "2026-10-13T18:30:00.000Z"
+  /** The git commit this backend was built from. Null when it is not running on Render. */
+  commit: string | null;
 };
 
 /** Why a sign-in failed. The backend callback redirects to /sign-in?error=<code>. */

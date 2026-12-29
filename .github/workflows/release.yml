@@ -1,0 +1,135 @@
+# What happens after a merge to main:
+#
+#   checks -> does it change the database? -> (yes: back up, wait for Approve, change it)
+#          -> deploy the backend and confirm it is live -> publish the website
+#
+# Any failure stops everything after it. What to do then: docs/undo-a-release.md.
+#
+# Everything after the checks is off until the repo variable RELEASES is "on"
+# (docs/pipeline-setup.md). Until then Render and Vercel deploy by themselves.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button: release main again
+
+permissions:
+  contents: read
+
+# One release at a time, and never cut one off halfway. While one waits for Approve, the newest
+# merge waits behind it (older ones in between are skipped: the newest contains them).
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  BACKEND: https://ttapp-dheg.onrender.com
+  WEBSITE: https://thetatauucr.vercel.app
+
+jobs:
+  checks:
+    uses: ./.github/workflows/check.yml
+
+  plan:
+    name: Does it change the database?
+    needs: checks
+    if: vars.RELEASES == 'on' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      migrate: ${{ steps.compare.outputs.migrate }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Compared with what is live now, not with the last merge, so a database change that was
+      # rejected or failed earlier is still noticed.
+      - id: compare
+        run: ./tools/release/needs-migration.sh "$BACKEND" >> "$GITHUB_OUTPUT"
+
+  backup:
+    needs: plan
+    if: needs.plan.outputs.migrate == 'yes'
+    uses: ./.github/workflows/backup.yml
+    secrets: inherit
+
+  migrate:
+    name: Change the live database
+    needs: [plan, backup]
+    # Asks for "saved", so a skipped backup (BACKUPS is off) can never let this run.
+    if: needs.plan.outputs.migrate == 'yes' && needs.backup.outputs.saved == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-database # pauses here until someone clicks Approve
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate -w backend
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+
+  backend:
+    name: Deploy the backend
+    needs: [plan, migrate]
+    # Runs when the database is ready: either it was changed, or it did not need to be.
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.migrate.result == 'success' || needs.plan.outputs.migrate == 'no')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tell Render to deploy this version
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          curl --fail --silent --show-error --output /dev/null --max-time 60 \
+            --request POST "$HOOK&ref=$GITHUB_SHA"
+      - name: Wait until this version answers
+        run: ./tools/release/wait-for-version.sh "$BACKEND" "$GITHUB_SHA"
+
+  website:
+    name: Publish the website
+    needs: backend
+    if: "!cancelled() && needs.backend.result == 'success'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npx --yes vercel@69 pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: npx --yes vercel@69 build --prod --token="$VERCEL_TOKEN"
+      - run: npx --yes vercel@69 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+      - name: The website opens and reaches the backend
+        run: |
+          curl --fail --silent --show-error --output /dev/null --retry 5 --retry-all-errors "$WEBSITE"
+          ./tools/release/wait-for-version.sh "$WEBSITE" "$GITHUB_SHA"
+
+  report:
+    name: Send an alert if anything failed
+    needs: [checks, plan, backup, migrate, backend, website]
+    if: always() && vars.RELEASES == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - env:
+          PING_URL: ${{ secrets.RELEASE_PING_URL }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          [ -z "$PING_URL" ] || curl --silent --show-error --max-time 20 --retry 3 \
+            "$PING_URL$([ "$FAILED" = true ] && echo /fail || true)"
