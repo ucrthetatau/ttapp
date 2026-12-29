@@ -186,42 +186,6 @@ export async function pushNewPost(
   }
 }
 
-/** A new Featured item: tell every active brother except the person who added it. */
-export async function pushNewFeatured(
-  itemId: string,
-  authorId: string,
-  authorName: string | null,
-  title: string,
-): Promise<void> {
-  try {
-    const targets = await db
-      .select(targetColumns)
-      .from(pushSubscriptions)
-      .innerJoin(members, eq(members.id, pushSubscriptions.memberId))
-      .where(
-        and(
-          isNull(members.removedAt),
-          notPotentialNewMember, // they see Featured but are only told once, when it opened to them
-          ne(members.id, authorId),
-        ),
-      );
-    await sendToTargets(
-      targets,
-      {
-        title: "New in Featured",
-        body: title
-          ? snippet(title)
-          : `${authorName ?? "A member"} added a picture`,
-        url: "/",
-        tag: `featured-${itemId}`,
-      },
-      IMMEDIATE,
-    );
-  } catch (error) {
-    console.error("Push: could not send the featured notification", error);
-  }
-}
-
 /** A member announced an offer: tell every active brother except them. Names no company. */
 export async function pushOfferShout(
   shoutId: string,
