@@ -54,7 +54,10 @@ function fakeDrive(savedSize) {
     if (url.includes("oauth2")) return reply({ access_token: "t" });
     if (url.includes("uploadType"))
       return reply({}, { location: "https://upload.example/session?x=1" });
-    if (method === "PUT") return reply({ id: "new", size: String(savedSize) });
+    // Like the real one: the answer to an upload has no size in it.
+    if (method === "PUT") return reply({ id: "new", name: "x" });
+    if (new URL(url).pathname.endsWith("/files/new"))
+      return reply({ size: String(savedSize) });
     if (method === "DELETE") return new Response(null, { status: 204 });
     if (decodeURIComponent(url).includes("mimeType"))
       return reply({ files: [{ id: "folder" }] });

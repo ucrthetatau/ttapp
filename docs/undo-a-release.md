@@ -40,7 +40,7 @@ A release stops at the first failure, so what is live depends on the red step.
 
 Backups are in the chapter's Google Drive, in **Theta Tau Hub backups (do not share)**: one a week, one before each database change, kept for 90 days. Every one was test-restored when it was made. They hold everything, including how each person voted, so treat them like the votes themselves.
 
-You need the Postgres 17 tools (`psql`, `pg_restore`), `gpg`, and `BACKUP_PASSPHRASE` from the password manager.
+You need the Postgres 17 tools (`psql`, `pg_restore`), `gpg`, and `BACKUP_PASSPHRASE`, which the maintainer has.
 
 **First, always restore to your own computer.** Usually you need a few rows back, not the whole database.
 

@@ -23,6 +23,8 @@ We don't sell your data, share it with advertisers, or use it for anything outsi
 
 Data is stored in a database hosted by Supabase and served by a backend hosted on Render. The website itself is hosted on Vercel. Only the app's backend can read the database.
 
+An encrypted copy of the database is saved to the chapter's private Google Drive every week and before some updates, and deleted after about 90 days. If your data is deleted from the app, it stays in those copies until they are deleted.
+
 ## Removal
 
 If an officer removes you from the member list, you can no longer log in. Your past announcements and history are kept for the chapter's records. To have your data deleted, ask a chapter officer.

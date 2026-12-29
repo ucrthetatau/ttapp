@@ -165,15 +165,21 @@ export async function store(file, now = new Date()) {
     headers: json,
     body: JSON.stringify({ name, parents: [folder.id] }),
   });
-  const saved = await (
-    await google(`${started.headers.get("location")}&fields=id,size`, {
+  const { id } = await (
+    await google(started.headers.get("location"), {
       method: "PUT",
       headers,
       body: bytes,
     })
   ).json();
+  // Google's answer to an upload leaves the size out, so ask for it.
+  const saved = await (
+    await google(`${DRIVE}/files/${id}?fields=size`, { headers })
+  ).json();
   if (Number(saved.size) !== bytes.length) {
-    throw new Error("Google saved a different size than was sent");
+    throw new Error(
+      `Google saved a different size than was sent (${saved.size}, not ${bytes.length})`,
+    );
   }
 
   const backups = (

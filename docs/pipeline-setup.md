@@ -28,12 +28,14 @@ GitHub, Settings, Advanced Security: turn on **Dependabot alerts** and **Dependa
 2. **Drive access.** Turn on the Google Drive API in the chapter's Google Cloud project if it isn't already. With `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` in `backend/.env`, run this and sign in as the chapter Gmail:
 
    ```sh
-   npm run google:authorize -w backend -- --backups
+   npm.cmd run google:authorize -w backend -- --backups
    ```
+
+   On a Mac, use `npm` in place of `npm.cmd`. On Windows, plain `npm` in PowerShell drops `--backups` and gives a token for the whole Drive. The right one is printed under "Save this in GitHub as BACKUP_DRIVE_REFRESH_TOKEN".
 
    In Google Cloud, the OAuth consent screen must say **In production**. If it says Testing, the token stops working after 7 days.
 
-3. **A passphrase:** at least 20 characters, made by the password manager. **If it is lost, every backup is useless.** Anyone who has it can read how each person voted.
+3. **A passphrase:** at least 20 random characters. The maintainer keeps it, never in the chapter's Google account, because the backups are there. **If it is lost, every backup is useless.** Anyone who has it can read how each person voted.
 
 4. **GitHub, Settings, Environments, New environment: `backup`.** Under "Deployment branches and tags", allow only `main`. Add these environment secrets:
 
