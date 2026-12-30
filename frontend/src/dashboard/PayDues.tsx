@@ -66,14 +66,22 @@ export default function PayDues({
           Pay with Cash App
         </button>
       )}
-      <p
-        id="pay-help"
-        role={problem ? "alert" : undefined}
-        className={`mt-3 text-[13px] ${problem ? "text-bad" : "text-ink/70"}`}
-      >
-        {problem ??
-          `Goes to $${payment.cashtag}. Your balance here changes after the treasurer records it, so don’t pay twice.`}
-      </p>
+      {problem ? (
+        <p id="pay-help" role="alert" className="mt-3 text-[13px] text-bad">
+          {problem}
+        </p>
+      ) : (
+        // The app can't see whose Cash App opens, so the member is the last check before sending.
+        <div id="pay-help" className="mt-3 space-y-1 text-[13px]">
+          <p className="text-ink">
+            Check the name and <strong>${payment.cashtag}</strong> before
+            paying.
+          </p>
+          <p className="text-ink/70">
+            Balance updates once the treasurer records it.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
