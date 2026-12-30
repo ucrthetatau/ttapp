@@ -341,6 +341,31 @@ export const duesReminderSends = pgTable("dues_reminder_sends", {
   createdAt: createdAt(),
 }).enableRLS();
 
+// Where dues are paid. One row, like meeting_headcount; no row means the Pay button is off. It is
+// not part of the dues row in dashboard_sources, because pasting a new sheet replaces that row
+// every quarter. Whoever is named here receives the chapter's money, so the row keeps who changed
+// it last. The cashtag is stored without its "$"; the same rule is CASHTAG_PATTERN in shared.
+export const duesPayment = pgTable(
+  "dues_payment",
+  {
+    id: integer("id").primaryKey().default(1),
+    cashtag: text("cashtag").notNull(),
+    updatedBy: uuid("updated_by")
+      .notNull()
+      .references(() => members.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check("dues_payment_one_row", sql`${t.id} = 1`),
+    check(
+      "dues_payment_cashtag",
+      sql`${t.cashtag} ~ '^[A-Za-z0-9_-]{1,20}$' and ${t.cashtag} ~ '[A-Za-z]'`,
+    ),
+  ],
+).enableRLS();
+
 // The version of the "turn on notifications" pop-up. One row, like meeting_headcount. Each phone
 // remembers the highest version it has already shown the pop-up for; an officer pressing "show it
 // again" raises this number, so every phone that saw an older one is eligible again. The

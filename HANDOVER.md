@@ -142,6 +142,13 @@ The dashboard reads dues, requirements and events from Google. Nothing is copied
 - The table `dues_reminder_sends` only records each send (who, due date, how many) for the "Last sent" line. Migration 0011.
 - Not tested against real Google or real phones at the time of writing.
 
+**Paying dues.** A member who owes money gets a "Pay with Cash App" button in the dues pop-up. It opens the treasurer's Cash App with the amount filled in, which the member can lower first. Officers and admins set the $cashtag on Dashboard setup, in the Dues sheet card. Until it is set, there is no button.
+
+- **New treasurer? Change the $cashtag the same day.** Until someone does, dues keep going to the old treasurer. Open the link on the card and check the name before saving: a typo sends money to a stranger. The card shows who changed it last, and when.
+- The app never touches the money and can't tell that someone paid. A balance drops only when the treasurer updates the dues sheet.
+- It is kept in its own table (`dues_payment`, migration 0028), not with the dues sheet, so pasting a new sheet each quarter doesn't clear it.
+- The link must stay in the form `https://cash.app/$name/amount`. Writing the `$` as `%24`, or sending it through a redirect, can open the website instead of the app.
+
 **Good to know**
 
 - A member only ever receives their own row.

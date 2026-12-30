@@ -10,6 +10,12 @@ export function formatMoney(amount: number): string {
   });
 }
 
+// What someone typed as an amount, in dollars: "85", "$62.50", "1,250". Null when it isn't one.
+export function parseAmount(text: string): number | null {
+  const plain = text.trim().replace(/^\$/, "").replaceAll(",", "");
+  return /^\d+(\.\d{0,2})?$/.test(plain) ? Number(plain) : null;
+}
+
 // A percentage or a gap in points without a trailing ".0": 78 -> "78", 62.5 -> "62.5".
 export function formatNumber(value: number): string {
   return String(Math.round(value * 10) / 10);

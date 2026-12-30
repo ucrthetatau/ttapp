@@ -13,6 +13,7 @@ Theta Tau Hub is a private internal tool for our fraternity chapter. It is open 
 - Your email is checked against the chapter's member list to decide whether you may log in.
 - Your name and Google profile photo are shown to other members next to your announcements. If you have no photo, your initials are shown instead.
 - When an announcement has been on your screen for about a second, the app records that you saw it (once per announcement, with the time). Every member can see who has seen an announcement: a small row of profile photos under it, and the list of names when tapped. Your own announcements never record your views. This shows that something was on screen, not that it was read.
+- If officers set up dues payment, the treasurer's Cash App name is shown to members who owe dues. You pay in Cash App; the app never sees your payment details or whether you paid.
 - Vote answers are visible only to the chapter president. Other members see turnout and the pass or fail result.
 
 ## What we don't do

@@ -4,6 +4,7 @@ import type {
   DashboardEventsResponse,
   DashboardSource,
   DashboardSourcesResponse,
+  DuesPaymentResponse,
   InspectSheetResponse,
   MyDuesResponse,
   MyRequirementsResponse,
@@ -13,6 +14,7 @@ import type {
   SheetTabsResponse,
   TestReminderResponse,
 } from "@ttapp/shared";
+import { CASHTAG_PATTERN } from "@ttapp/shared";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Router } from "express";
 import type { Response } from "express";
@@ -21,6 +23,7 @@ import { requireLogin } from "../../common/auth.ts";
 import { db } from "../../common/db/client.ts";
 import {
   dashboardSources,
+  duesPayment,
   duesReminderSends,
   members,
 } from "../../common/db/schema.ts";
@@ -220,14 +223,21 @@ dashboardRouter.get(
           "failed",
         );
       }
+      const stillToPay = Math.max(0, Math.round((charged - paid) * 100) / 100);
+      // Where to pay goes only to someone who owes something.
+      const [payment] =
+        stillToPay > 0
+          ? await db.select({ cashtag: duesPayment.cashtag }).from(duesPayment)
+          : [];
       const body: MyDuesResponse = {
         configured: true,
         found: true,
         status: found.row.cells.status.trim(),
         charged,
         paid,
-        stillToPay: Math.max(0, Math.round((charged - paid) * 100) / 100),
+        stillToPay,
         sheetUrl: link,
+        payment: payment ?? null,
       };
       res.json(body);
     } catch (error) {
@@ -301,6 +311,65 @@ dashboardRouter.get("/sources", ...manage, async (_req, res) => {
     serviceAccountEmail: serviceAccountEmail(),
   };
   res.json(body);
+});
+
+// GET /api/dashboard/payment: where the Pay button sends dues, and who chose it.
+dashboardRouter.get("/payment", ...manage, async (_req, res) => {
+  const [row] = await db
+    .select({
+      cashtag: duesPayment.cashtag,
+      updatedAt: duesPayment.updatedAt,
+      updatedBy: members.name,
+    })
+    .from(duesPayment)
+    .innerJoin(members, eq(duesPayment.updatedBy, members.id));
+  const body: DuesPaymentResponse = {
+    payment: row ? { ...row, updatedAt: row.updatedAt.toISOString() } : null,
+  };
+  res.json(body);
+});
+
+const paymentBody = z.object({
+  // Typed with or without the "$".
+  cashtag: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/^\$/, ""))
+    .pipe(
+      z
+        .string()
+        .regex(
+          CASHTAG_PATTERN,
+          "A $cashtag is up to 20 letters and numbers, with at least one letter",
+        ),
+    ),
+});
+
+// PUT /api/dashboard/payment: sets or replaces it. Who did it comes from the session. The app
+// cannot know whose Cash App this is, so the setup card has the officer open it and look first.
+dashboardRouter.put(
+  "/payment",
+  ...manage,
+  validateBody(paymentBody),
+  async (req, res) => {
+    const { cashtag } = req.body as z.infer<typeof paymentBody>;
+    const values = {
+      cashtag,
+      updatedBy: req.auth!.member.id,
+      updatedAt: new Date(),
+    };
+    await db
+      .insert(duesPayment)
+      .values(values)
+      .onConflictDoUpdate({ target: duesPayment.id, set: values });
+    res.status(204).end();
+  },
+);
+
+// DELETE /api/dashboard/payment: takes the Pay button away from everyone.
+dashboardRouter.delete("/payment", ...manage, async (_req, res) => {
+  await db.delete(duesPayment);
+  res.status(204).end();
 });
 
 const sheetKind = z.enum(["dues", "requirements"]);
