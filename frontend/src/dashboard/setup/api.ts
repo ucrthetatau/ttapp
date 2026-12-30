@@ -188,6 +188,32 @@ export async function removeSource(id: string): Promise<PlainResult> {
   }
 }
 
+// PUT /api/dashboard/payment: where the Pay button sends dues.
+export async function savePayment(cashtag: string): Promise<PlainResult> {
+  try {
+    const res = await fetch("/api/dashboard/payment", {
+      method: "PUT",
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ cashtag }),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, message: await readError(res) };
+  } catch {
+    return { ok: false, message: "Can't reach the server." };
+  }
+}
+
+// DELETE /api/dashboard/payment: takes the Pay button away from everyone.
+export async function removePayment(): Promise<PlainResult> {
+  try {
+    const res = await fetch("/api/dashboard/payment", { method: "DELETE" });
+    if (res.ok) return { ok: true };
+    return { ok: false, message: await readError(res) };
+  } catch {
+    return { ok: false, message: "Can't reach the server." };
+  }
+}
+
 // GET /api/dashboard/reminders: who a dues reminder would reach and who it can't. Reads the
 // dues sheet, so it is only asked for when an officer opens the pop-up. Nothing is sent.
 export async function loadReminders(): Promise<

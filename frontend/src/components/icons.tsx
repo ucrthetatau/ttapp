@@ -137,6 +137,15 @@ export function ChevronRightIcon({ className }: IconProps) {
   );
 }
 
+// An arrow leaving to the top right: this opens another app.
+export function OpenAppIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M7 17L17 7M9 7h8v8" />
+    </Icon>
+  );
+}
+
 export function PlusIcon({ className }: IconProps) {
   return (
     <Icon className={className}>

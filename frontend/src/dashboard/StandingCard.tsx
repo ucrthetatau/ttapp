@@ -2,6 +2,7 @@ import type { MyDuesResponse, MyRequirementsResponse } from "@ttapp/shared";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useSettled } from "../common/useSettled.ts";
+import { ChevronRightIcon } from "../components/icons.tsx";
 import RollNumber from "../components/RollNumber.tsx";
 import SectionTitle from "../components/SectionTitle.tsx";
 import { Skeleton } from "../components/Skeleton.tsx";
@@ -61,14 +62,24 @@ function Meter({
   );
 }
 
-// Dues as one row: a round icon, the label with whether it is settled, and the amount.
-function DuesRow({ owed, onOpen }: { owed: number; onOpen: () => void }) {
+// Dues as one row: a round icon, the label with whether it is settled, and the amount. When it can
+// be paid here, the right side is a gold "Pay" pill instead, so it plainly looks like a button.
+// The pill is only drawn: the whole row is the button, which opens the pop-up with the payment.
+function DuesRow({
+  owed,
+  payable,
+  onOpen,
+}: {
+  owed: number;
+  payable: boolean;
+  onOpen: () => void;
+}) {
   const paid = owed <= 0;
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Dues: ${formatMoney(owed)}, ${paid ? "paid up" : "owed"}. Show details`}
+      aria-label={`Dues: ${formatMoney(owed)}, ${paid ? "paid up" : "owed"}. ${payable ? "Pay" : "Show details"}`}
       className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3.5 rounded-2xl px-3 py-2 text-left transition-colors duration-150 hover:bg-gold-tint/50 active:bg-gold-tint"
     >
       <span
@@ -95,12 +106,19 @@ function DuesRow({ owed, onOpen }: { owed: number; onOpen: () => void }) {
         <span
           className={`block text-[15px] font-medium ${paid ? "text-ok" : "text-bad"}`}
         >
-          {paid ? "Paid up" : "Owed"}
+          {paid ? "Paid up" : payable ? `${formatMoney(owed)} owed` : "Owed"}
         </span>
       </span>
-      <span className="text-lg font-bold text-ink tabular-nums">
-        {formatMoney(owed)}
-      </span>
+      {payable ? (
+        <span className="flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-gold-400 pr-3.5 pl-5 text-base font-bold text-maroon-900">
+          Pay
+          <ChevronRightIcon className="h-4 w-4" />
+        </span>
+      ) : (
+        <span className="text-lg font-bold text-ink tabular-nums">
+          {formatMoney(owed)}
+        </span>
+      )}
     </button>
   );
 }
@@ -158,7 +176,13 @@ function Dues({
       </MessageRow>
     );
   }
-  return <DuesRow owed={data.stillToPay} onOpen={onOpen} />;
+  return (
+    <DuesRow
+      owed={data.stillToPay}
+      payable={Boolean(data.payment)}
+      onOpen={onOpen}
+    />
+  );
 }
 
 function Requirements({

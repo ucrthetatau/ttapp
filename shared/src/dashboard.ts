@@ -101,7 +101,39 @@ export type MyDuesResponse =
       paid: number;
       stillToPay: number; // charged minus paid, never below zero
       sheetUrl: string; // the dues sheet, so the details pop-up can link to it
+      /** How to pay. Only sent to someone who owes money, once officers have set it up. */
+      payment: DuesPayment | null;
     };
+
+/** Where dues are paid: a Cash App name, stored without its "$". */
+export type DuesPayment = {
+  cashtag: string;
+};
+
+/** Response from GET /api/dashboard/payment, for officers. Null until someone sets it. */
+export type DuesPaymentResponse = {
+  payment:
+    | (DuesPayment & {
+        updatedAt: string;
+        /** Null when that person has been erased. */
+        updatedBy: string | null;
+      })
+    | null;
+};
+
+/** A Cash App name without its "$": 1 to 20 letters, numbers, _ or -, with at least one letter. */
+export const CASHTAG_PATTERN = /^(?=.*[A-Za-z])[A-Za-z0-9_-]{1,20}$/;
+
+/**
+ * The link that opens Cash App on this person's pay screen, with the amount filled in. Cash App
+ * claims addresses that start with "/$" for its iPhone app, so the "$" must stay as it is (not
+ * %24), and the link must not go through a redirect: either one opens the website instead.
+ */
+export function cashAppUrl(cashtag: string, amount?: number): string {
+  const page = `https://cash.app/$${cashtag}`;
+  if (amount === undefined) return page;
+  return `${page}/${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+}
 
 /** Response from GET /api/dashboard/me/requirements. */
 export type MyRequirementsResponse =

@@ -197,6 +197,13 @@
       "when": 1798522117495,
       "tag": "0027_practice_release",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798594812963,
+      "tag": "0028_dues_payment",
+      "breakpoints": true
     }
   ]
 }

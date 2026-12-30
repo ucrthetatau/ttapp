@@ -3,6 +3,7 @@ import { useAuth } from "../auth/auth.ts";
 import SectionTitle from "../components/SectionTitle.tsx";
 import { canManageDashboard } from "../dashboard/access.ts";
 import CalendarsCard from "../dashboard/setup/CalendarsCard.tsx";
+import DuesPaymentForm from "../dashboard/setup/DuesPaymentForm.tsx";
 import SheetSourceCard from "../dashboard/setup/SheetSourceCard.tsx";
 import { useSources } from "../dashboard/setup/useSources.ts";
 import { LineSkeleton } from "../components/Skeleton.tsx";
@@ -69,7 +70,9 @@ function SetupCards() {
           kind="dues"
           source={dues}
           onChanged={reload}
-        />
+        >
+          <DuesPaymentForm />
+        </SheetSourceCard>
         <SheetSourceCard
           key={`req-${requirements?.id ?? "none"}`}
           kind="requirements"

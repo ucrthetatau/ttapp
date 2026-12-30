@@ -5,15 +5,25 @@ import RollNumber from "../components/RollNumber.tsx";
 import DetailsDialog from "./DetailsDialog.tsx";
 import { formatMoney, formatNumber, lineCaption } from "./format.ts";
 import { MeterBar } from "./MeterBar.tsx";
+import PayDues from "./PayDues.tsx";
 import type { CardState } from "./useCard.ts";
 
-function SheetLink({ href, label }: { href: string; label: string }) {
+// `quiet` steps it back when the pop-up already has a more important button (Pay).
+function SheetLink({
+  href,
+  label,
+  quiet = false,
+}: {
+  href: string;
+  label: string;
+  quiet?: boolean;
+}) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="btn-main mt-6 block text-center"
+      className={`block text-center ${quiet ? "btn-soft mt-3" : "btn-main mt-6"}`}
     >
       {label}
     </a>
@@ -75,12 +85,17 @@ export function DuesDialog({
           >
             {owed > 0 ? "Still to pay" : "Paid up"}
           </p>
+          {data.payment && <PayDues owed={owed} payment={data.payment} />}
           <dl className="mt-5">
             <Row label="Status" value={data.status || "—"} />
             <Row label="Charged" value={formatMoney(data.charged)} />
             <Row label="Paid" value={formatMoney(data.paid)} />
           </dl>
-          <SheetLink href={data.sheetUrl} label="Open dues sheet" />
+          <SheetLink
+            href={data.sheetUrl}
+            label="Open dues sheet"
+            quiet={Boolean(data.payment)}
+          />
         </>
       );
     }
